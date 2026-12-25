@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { Expand } from './Expand';
 
 interface Props {
   open: boolean;
@@ -19,7 +20,7 @@ export function Collapse({ open, onToggle, title, summary, children }: Props) {
         <span class="collapse-summary">{summary}</span>
         <span class="collapse-chev" aria-hidden="true" />
       </button>
-      {open && <div class="collapse-body">{children}</div>}
+      <Expand open={open}><div class="collapse-body">{children}</div></Expand>
     </section>
   );
 }

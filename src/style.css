@@ -124,6 +124,10 @@ button { cursor: pointer; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
 .spacer { flex: 1; }
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
+.controls-next { margin-top: 14px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.checks .check { min-height: 32px; }
+.checks .check input { margin: 0; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -348,12 +352,37 @@ input[type="number"], select {
 .own-mark { position: absolute; right: 2px; bottom: 2px; z-index: 2; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 0.65rem; font-weight: 800; background: var(--ok); color: #fff; }
 .pick-sum { display: inline-flex; align-items: center; gap: 8px; }
 .pick-cap-inline { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+:is(.pick-stack, .slot-chara) .collapse-head { min-height: 68px; } /* 有沒有選到角色都一樣高，選下去時下方的頭像才不會移動 */
 .collapse-head:has(.pick-sum) { padding-block: 5px; }
-.dorm-group + .dorm-group { margin-top: 12px; }
-.dorm-title { margin: 8px 0 4px; font-size: 0.78rem; letter-spacing: 0.04em; color: var(--accent-text); border-bottom: 1px solid var(--border); padding-bottom: 3px; }
 .elem-row { display: flex; gap: 8px; }
 .elem-row select { flex: 0 0 90px; }
 .none-chip { margin-bottom: 6px; }
 .slot-chara { min-width: 0; }
 .ctl-title { margin: 14px 0 4px; font-size: 0.85rem; color: var(--accent-text); }
 .ctl-title:first-child { margin-top: 4px; }
+
+/* ---- 結果的計算條件與過期標示 ---- */
+.result-head { display: grid; gap: 10px; }
+.conds { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-size: 0.85rem; }
+.conds > div { display: flex; gap: 6px; }
+.conds dt { color: var(--muted); }
+.conds dd { margin: 0; font-weight: 600; }
+.conds .changed dt, .conds .changed dd { color: var(--warn); }
+.stale {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--warn); border-radius: 8px; background: var(--surface-2); color: var(--warn);
+}
+.stale-text { display: grid; font-size: 0.9rem; }
+/* 過期的隊伍用虛線框，往下捲看不到上方提示時仍能分辨；不降低透明度，內容才保持可讀 */
+.is-stale .card { border: 1px dashed var(--warn); }
+
+/* ---- 朋友卡池 ---- */
+.support-from { display: grid; gap: 8px; margin-top: 12px; }
+.friend-pool { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.friend-pool .msg { margin-top: 0; }
+.friend-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chara-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 2px; margin-top: 4px; }
+.chara-strip .pick-btn { display: flex; justify-content: center; }
+/* 用 flow-root 包住內距，量到的高度才包含上方間隔 */
+.expand { display: flow-root; }
+.chara-cards { margin-top: 10px; display: grid; gap: 8px; padding: 10px 12px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface-2); }
