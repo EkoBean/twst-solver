@@ -143,6 +143,7 @@ button { cursor: pointer; }
   transition: transform 0.12s, filter 0.2s, opacity 0.2s;
 }
 button.tile:hover { transform: translateY(-2px); }
+[data-wiki] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } /* 長按用來開 wiki，不跳出系統的圖片選單 */
 .tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rare-SSR { border-color: var(--r-ssr); box-shadow: 0 0 0 1px rgb(226 169 43 / 35%); }
 .rare-SR { border-color: var(--r-sr); }
@@ -234,6 +235,7 @@ input[type="number"], select {
 .tip-group { margin-top: 8px; }
 .tip-k { display: block; color: var(--tip-muted); font-size: 0.7rem; margin-bottom: 4px; }
 .tip-avatars { display: flex; flex-wrap: nowrap; gap: 8px; }
+.tip-wiki { margin-top: 8px; color: var(--tip-muted); font-size: 0.7rem; }
 .tip-none { color: var(--tip-muted); font-size: 0.8rem; }
 .tip .target-name { color: var(--tip-fg); }
 .tip .target.off .target-name { color: var(--tip-muted); }

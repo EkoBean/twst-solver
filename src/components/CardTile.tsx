@@ -3,6 +3,7 @@ import { cardLabel } from '../data';
 import { cardLinks, targetsOf } from '../explain';
 import { useT } from '../i18n';
 import { DEFAULT_WEIGHTS, type Card, type Weights } from '../types';
+import { wikiUrl } from '../wiki';
 import { CardIcon } from './CardIcon';
 import { CardStats } from './CardStats';
 import { TargetAvatar } from './TargetAvatar';
@@ -59,6 +60,7 @@ export function CardTile({ card, lit = true, size = 'md', onClick, highlight, to
             ))}
           </div>
         </div>
+        {wikiUrl(card) && <div class="tip-wiki">{t('tip.wiki')}</div>}
       </div>
     );
   }

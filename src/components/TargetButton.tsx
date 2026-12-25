@@ -2,6 +2,7 @@ import { cardLabel } from '../data';
 import type { TargetInfo } from '../explain';
 import { useT } from '../i18n';
 import type { Card } from '../types';
+import { wikiUrl } from '../wiki';
 import { CardStats, useCardStats } from './CardStats';
 import { TargetAvatar } from './TargetAvatar';
 import { useTip } from './useTip';
@@ -44,6 +45,8 @@ export function TargetButton({ target, teamCard }: Props) {
       <button
         type="button"
         class="target-btn"
+        // 鍵盤的選單鍵作用在按鈕上，不會經過裡面的圖示
+        data-wiki={wikiUrl(teamCard)}
         aria-label={[title, ...(teamCard ? statsOf(teamCard) : []), skill, status].join('、')}
         onFocus={(e) => e.currentTarget.matches(':focus-visible') && open()}
         onBlur={close}
@@ -65,6 +68,7 @@ export function TargetButton({ target, teamCard }: Props) {
           {teamCard && <CardStats card={teamCard} />}
           <div class="tip-skill">{skill}</div>
           <div class="tip-status">{status}</div>
+          {wikiUrl(teamCard) && <div class="tip-wiki">{t('tip.wiki')}</div>}
         </div>
       )}
     </span>

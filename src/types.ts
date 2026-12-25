@@ -21,6 +21,7 @@ export interface Card {
   magic2atr: string;
   magic3atr: string;
   implementation_date?: string; // YYYY/MM/DD
+  wikiURL?: string; // twst.wikiru.jp 的卡片頁
 }
 
 /** characters_info.json 的一筆（角色順序、所屬寮）。 */

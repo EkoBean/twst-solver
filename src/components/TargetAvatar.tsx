@@ -25,7 +25,7 @@ export function TargetAvatar({ chara, lit = true, card, size = 'sm', sub, native
     <span class={`target target-${size}${lit ? '' : ' off'}`} title={nativeTitle ? chara : undefined}>
       <span class={`tile-host host-${size}`}>
         {c ? (
-          <CardIcon card={c} lit={lit} size={size} hideElements />
+          <CardIcon card={c} lit={lit} size={size} hideElements wiki={!!card} />
         ) : (
           // 資料庫裡沒有這個角色的任何卡
           <span class={`tile tile-${size} ${lit ? 'lit' : 'dim'}`}>
