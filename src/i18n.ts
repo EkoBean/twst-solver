@@ -39,10 +39,10 @@ const zh = {
   'solver.sec.card': '卡片設定',
   'solver.sec.ability': '能力設定',
   'solver.cardType': '卡片類型',
-  'solver.cardType.attack': 'アタッカー',
-  'solver.cardType.defense': 'ディフェンス',
-  'solver.cardType.balance': 'バランス',
-  'solver.cardType.hint': '選 アタッカー 會優先放 Attacker，選 ディフェンス 會優先放 Defense。DUO 與 buddy 分數相同時，隊上符合的卡越多，排名越前面。',
+  'solver.cardType.attack': '攻擊型',
+  'solver.cardType.defense': '防禦型',
+  'solver.cardType.balance': '平衡型',
+  'solver.cardType.hint': '優先放這個類型的卡。DUO 與 buddy 分數相同時，隊上符合的卡越多，排名越前面。',
   'solver.cardType.count': '類型相符',
   'solver.mode.5': '5 張',
   'solver.mode.4+1': '4+1',
@@ -96,6 +96,7 @@ const zh = {
   'team.target.out': '不在隊上',
   'team.target.score': 'buddy +{n}',
   'team.target.noScore': '這個技能不計分',
+  'team.target.skill': 'buddy 技能：{skill}',
   'team.target.noSkill': '沒有 buddy 技能',
 
 
@@ -230,6 +231,7 @@ const ja: Record<MsgKey, string> = {
   'team.target.out': '編成外',
   'team.target.score': 'バディ +{n}',
   'team.target.noScore': 'このスキルは点数対象外',
+  'team.target.skill': 'バディスキル：{skill}',
   'team.target.noSkill': 'バディスキルなし',
 
 

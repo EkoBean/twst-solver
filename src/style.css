@@ -160,7 +160,7 @@ button.tile:hover { transform: translateY(-2px); }
 .host-lg { width: 76px; }
 .host-sm { width: 44px; }
 .tile-host { position: relative; display: block; }
-.tile-host:hover, .tile-host:focus-within { z-index: 50; } /* 滑過的卡浮到最上層，tooltip 不被後面的元素蓋住 */
+.tile-host:hover, .tile-host:focus-within, .tile-host.open { z-index: 50; } /* 滑過的卡浮到最上層，tooltip 不被後面的元素蓋住 */
 .tile-lg .el { width: 11px; height: 11px; }
 
 /* ---- 卡牌總覽（共用元件） ---- */
@@ -230,6 +230,7 @@ input[type="number"], select {
 .tip.below { bottom: auto; top: calc(100% + 9px); }
 .tip.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--tip-bg); }
 .tip-title { font-weight: 700; }
+.tip-stats { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; color: var(--tip-hit); font-variant-numeric: tabular-nums; }
 .tip-group { margin-top: 8px; }
 .tip-k { display: block; color: var(--tip-muted); font-size: 0.7rem; margin-bottom: 4px; }
 .tip-avatars { display: flex; flex-wrap: nowrap; gap: 8px; }

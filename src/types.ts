@@ -5,6 +5,8 @@ export interface Card {
   costume: string;
   rare: string;
   attr: string; // アタック / バランス / ディフェンス
+  hp?: string; // 只用來顯示；手動輸入的新卡沒有
+  atk?: string;
   duo: string; // DUO 對象角色，可能為空字串
   buddy1c: string;
   buddy2c: string;
