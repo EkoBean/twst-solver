@@ -163,7 +163,7 @@ button.tile:hover { transform: translateY(-2px); }
 .host-lg { width: 76px; }
 .host-sm { width: 44px; }
 .tile-host { position: relative; display: block; }
-.tile-host:hover, .tile-host:focus-within { z-index: 50; } /* 滑過的卡浮到最上層，tooltip 不被後面的元素蓋住 */
+.tile-host:hover, .tile-host:focus-within, .tile-host.open { z-index: 50; } /* 滑過的卡浮到最上層，tooltip 不被後面的元素蓋住 */
 .tile-lg .el { width: 11px; height: 11px; }
 
 /* ---- 卡牌總覽（共用元件） ---- */
@@ -205,7 +205,7 @@ input[type="number"], select {
 .team-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .team-head .detail-toggle { margin-left: auto; } /* 標籤太多而換行時，按鈕仍靠右 */
 .rank { font-weight: 800; font-size: 1.1rem; color: var(--accent-text); margin-right: 4px; }
-.pill { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 11px; border-radius: 999px; font-size: 0.82rem; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
+.pill { white-space: nowrap; display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 11px; border-radius: 999px; font-size: 0.82rem; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
 .pill b { color: var(--fg); font-size: 1rem; }
 .pill-duo { border-color: var(--gold); }
 .pill-buddy { border-color: var(--accent); }
@@ -234,6 +234,7 @@ input[type="number"], select {
 .tip.below { bottom: auto; top: calc(100% + 9px); }
 .tip.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--tip-bg); }
 .tip-title { font-weight: 700; }
+.tip-stats { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; color: var(--tip-hit); font-variant-numeric: tabular-nums; }
 .tip-group { margin-top: 8px; }
 .tip-k { display: block; color: var(--tip-muted); font-size: 0.7rem; margin-bottom: 4px; }
 .tip-avatars { display: flex; flex-wrap: nowrap; gap: 8px; }
@@ -247,12 +248,11 @@ input[type="number"], select {
 .target-sm { --tw: 76px; }
 .target-name { font-size: 0.66rem; line-height: 1.15; text-align: center; word-break: break-all; }
 .target.off .target-name { color: var(--muted); }
-.target-sub { font-size: 0.62rem; line-height: 1.2; text-align: center; color: var(--accent-text); word-break: break-all; }
 .host-xs { width: 38px; }
 .tile-xs .el { width: 7px; height: 7px; }
 
 /* ---- 隊伍詳細（一張卡一欄：卡片在上、buddy 對象橫排在下） ---- */
-.btn-small { padding: 3px 12px; font-size: 0.85rem; }
+.btn-small { white-space: nowrap; padding: 3px 12px; font-size: 0.85rem; }
 .detail-toggle::after {
   content: ''; width: 6px; height: 6px; margin-left: 2px;
   border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); transition: transform 0.15s;
@@ -265,6 +265,18 @@ input[type="number"], select {
 .col-targets { display: flex; flex-wrap: nowrap; gap: 2px; align-items: flex-start; }
 .col-targets .target-sm { --tw: 40px; }
 .col-targets .host-sm { width: 32px; }
+/* 圖例：用和下方相同的樣式當樣本 */
+.legend { display: grid; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.legend ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend-tile { width: 18px; border-width: 2px; border-radius: 5px; background: var(--accent); }
+.legend .target-flag { position: static; }
+/* 可點的對象頭像：點擊、滑過、鍵盤聚焦都會顯示技能 */
+.target-host { position: relative; display: block; }
+.target-host.open { z-index: 50; }
+.target-btn { display: block; padding: 0; border: 0; border-radius: 8px; background: transparent; }
+.tip-skill { margin-top: 4px; overflow-wrap: anywhere; }
+.tip-status { color: var(--tip-muted); }
 /* DUO 小旗幟：掛在對象頭像右上角 */
 .target-flag {
   position: absolute; top: -7px; right: -9px; z-index: 2;
@@ -298,7 +310,7 @@ input[type="number"], select {
   .cols { flex-wrap: wrap; justify-content: center; gap: 20px 14px; }
   .col-targets .target-sm { --tw: 46px; }
   .col-targets .host-sm { width: 38px; }
-  .target-name, .target-sub { font-size: 0.58rem; }
+  .target-name { font-size: 0.58rem; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -318,7 +330,7 @@ input[type="number"], select {
 }
 
 .sub-title { font-size: 0.95rem; margin: 14px 0 4px; color: var(--accent-text); }
-.mutual-note { color: var(--accent-text); font-weight: 600; }
+.mutual-note { margin-top: 10px; font-size: 0.85rem; color: var(--accent-text); font-weight: 600; }
 
 /* ---- 可收闔的選擇區（新卡頁：角色 → 卡片） ---- */
 .pick-stack { display: grid; gap: 10px; margin-top: 12px; }

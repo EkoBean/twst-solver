@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
+import { countsOf, explainTeam } from '../explain';
 import { buildPools, cardLabel, type Catalog } from '../data';
 import { friendPoolStore, supportLimit } from '../friendPool';
 import { handStore, ownedNames } from '../handFile';
@@ -309,10 +310,12 @@ function ResultTeams({ out }: { out: Result }) {
   if (teams.length === 0) return <p class="msg msg-warn">{t('new.teams.none')}</p>;
 
   const top = teams[0] as TeamResult;
-  const dDuo = top.score.duo - (before?.score.duo ?? 0);
-  const dBuddy = top.score.buddy - (before?.score.buddy ?? 0);
+  // 顯示的是發動數的差；是否「更好」仍以求解器的排序（含權重）為準，兩者可能不同步
+  const count = (r: TeamResult) => countsOf(explainTeam(r.cards, weights));
+  const dDuo = count(top).duo - (before ? count(before).duo : 0);
+  const dBuddy = count(top).buddy - (before ? count(before).buddy : 0);
   const improved = !before || top.score.total > before.score.total;
-  const fmt = (n: number) => `${n > 0 ? '+' : ''}${Math.round(n * 100) / 100}`;
+  const fmt = (n: number) => `${n > 0 ? '+' : ''}${n}`;
   const support = (r: TeamResult) => r.supportName !== undefined;
 
   return (
@@ -329,6 +332,7 @@ function ResultTeams({ out }: { out: Result }) {
             <span class="pill pill-duo">{t('solver.score.duo')} <b>{fmt(dDuo)}</b></span>
             <span class="pill pill-buddy">{t('solver.score.buddy')} <b>{fmt(dBuddy)}</b></span>
             {!improved && <span class="note">{t('new.gain.none')}</span>}
+            {improved && dDuo <= 0 && dBuddy <= 0 && <span class="note">{t('new.gain.rank')}</span>}
           </>
         ) : (
           <span class="note">{t('new.noBase')}</span>

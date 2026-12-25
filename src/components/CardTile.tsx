@@ -1,11 +1,12 @@
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cardLabel } from '../data';
 import { cardLinks, targetsOf } from '../explain';
 import { useT } from '../i18n';
 import { DEFAULT_WEIGHTS, type Card, type Weights } from '../types';
 import { CardIcon } from './CardIcon';
+import { CardStats } from './CardStats';
 import { TargetAvatar } from './TargetAvatar';
+import { useTip } from './useTip';
 
 interface Props {
   card: Card;
@@ -32,26 +33,7 @@ interface Props {
  */
 export function CardTile({ card, lit = true, size = 'md', onClick, highlight, tooltip = true, team, weights = DEFAULT_WEIGHTS, children }: Props) {
   const { t } = useT();
-  const [show, setShow] = useState(false);
-  const [pos, setPos] = useState({ dx: 0, below: false });
-  const tipRef = useRef<HTMLDivElement>(null);
-
-  // tooltip 顯示後量一次位置：左右超出畫面就平移，上方放不下就改放下方
-  useLayoutEffect(() => {
-    if (!show || !tipRef.current) return;
-    const r = tipRef.current.getBoundingClientRect();
-    const pad = 8;
-    let dx = 0;
-    if (r.left < pad) dx = pad - r.left;
-    else if (r.right > window.innerWidth - pad) dx = window.innerWidth - pad - r.right;
-    setPos({ dx, below: r.top < pad });
-  }, [show]);
-
-  const open = () => tooltip && setShow(true);
-  const close = () => {
-    setShow(false);
-    setPos({ dx: 0, below: false });
-  };
+  const { show, open, close, toggle, hostRef, hoverProps, tipRef, tipClass, tipStyle } = useTip(tooltip);
 
   const teamCardOf = (chara: string) => team?.find((c) => c.chara === chara);
 
@@ -59,8 +41,9 @@ export function CardTile({ card, lit = true, size = 'md', onClick, highlight, to
   if (show) {
     const targets = targetsOf(cardLinks(card, team ?? null, weights));
     tipNode = (
-      <div ref={tipRef} role="tooltip" class={`tip${pos.below ? ' below' : ''}`} style={{ '--dx': `${pos.dx}px` }}>
+      <div ref={tipRef} role="tooltip" class={tipClass} style={tipStyle}>
         <div class="tip-title">{cardLabel(card)}</div>
+        <CardStats card={card} />
         <div class="tip-group">
           <div class="tip-avatars">
             {targets.length === 0 && <span class="tip-none">{t('tip.none')}</span>}
@@ -81,7 +64,15 @@ export function CardTile({ card, lit = true, size = 'md', onClick, highlight, to
   }
 
   return (
-    <span class={`tile-host host-${size}`} onMouseEnter={open} onMouseLeave={close} onFocusIn={open} onFocusOut={close}>
+    <span
+      class={`tile-host host-${size}${show ? ' open' : ''}`}
+      ref={hostRef}
+      {...hoverProps}
+      onFocusIn={(e) => (e.target as HTMLElement).matches(':focus-visible') && open()}
+      onFocusOut={close}
+      // 可點選的卡，點擊已經用來選取，不再疊上提示框
+      onClick={onClick ? undefined : toggle}
+    >
       <CardIcon card={card} lit={lit} size={size} onClick={onClick} highlight={highlight}>
         {children}
       </CardIcon>
