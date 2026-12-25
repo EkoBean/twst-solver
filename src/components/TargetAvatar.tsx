@@ -14,10 +14,12 @@ interface Props {
   nativeTitle?: boolean;
   /** 右上角的小旗幟文字（DUO 對象才會有） */
   flag?: string;
+  /** 旗幟是否亮起。DUO 名額已滿時，頭像可以因為 buddy 亮著而旗幟是暗的。預設跟著 lit */
+  flagLit?: boolean;
 }
 
 /** 「對象」的小頭像：上面頭像，下面角色名（caption）。tooltip 與隊伍明細共用。 */
-export function TargetAvatar({ chara, lit = true, card, size = 'sm', nativeTitle = true, flag }: Props) {
+export function TargetAvatar({ chara, lit = true, card, size = 'sm', nativeTitle = true, flag, flagLit = lit }: Props) {
   const c = card ?? repCard(chara);
   return (
     <span class={`target target-${size}${lit ? '' : ' off'}`} title={nativeTitle ? chara : undefined}>
@@ -30,7 +32,7 @@ export function TargetAvatar({ chara, lit = true, card, size = 'sm', nativeTitle
             <span class="noimg" aria-hidden="true">{chara.slice(0, 2)}</span>
           </span>
         )}
-        {flag && <span class={`target-flag${lit ? '' : ' off'}`}>{flag}</span>}
+        {flag && <span class={`target-flag${flagLit ? '' : ' off'}`}>{flag}</span>}
       </span>
       <span class="target-name">{chara}</span>
     </span>

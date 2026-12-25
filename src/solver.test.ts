@@ -266,3 +266,48 @@ describe('魔法屬性加分：M2 優先、M1 / M3 同權，只在 DUO / buddy �
     });
   }
 });
+
+describe('DUO 名額：一張卡最多和兩張隊友綁', () => {
+  const card = (name: string, chara: string, duo: string): Card => ({ ...randomCard(rng(1), name), chara, duo, buddy1c: '', buddy2c: '', buddy3c: '' });
+
+  it('第三張指向同一人的卡不加分', () => {
+    const team = prepAll([card('x', 'X', 'Y'), card('y', 'Y', ''), card('a', 'A', 'X'), card('b', 'B', 'X')], true);
+    expect(scoreTeam(team, 'duo').duo).toBe(2);
+  });
+
+  // DUO 對象集中在少數角色，名額幾乎一定不夠用
+  const crowded = (r: () => number, name: string): Card => ({ ...randomCard(r, name), duo: r() < 0.9 ? (['A', 'B', 'C'][Math.floor(r() * 3)] as string) : '' });
+
+  for (const rank of ['duo', 'buddy'] as RankPriority[]) {
+    for (const mutual of [0, 0.5, 2]) {
+      it(`整份排名與暴力枚舉一致 rank=${rank} mutual=${mutual}`, () => {
+        for (let seed = 1; seed <= 6; seed++) {
+          const r = rng(seed * 3571);
+          const owned = prepAll(Array.from({ length: 12 }, (_, i) => crowded(r, `o${i}`)), true);
+          // 每種角色組合只列最高分的一隊
+          const bySet = new Map<string, number>();
+          for (const t of combos(owned, 5)) {
+            const key = [...new Set(t.map((p) => p.card.chara))].sort().join();
+            bySet.set(key, Math.max(bySet.get(key) ?? -Infinity, scoreTeam(t, rank, mutual).total));
+          }
+          const want = [...bySet.values()].sort((a, b) => b - a).slice(0, 6);
+          expect(solveOwned(owned, 5, rank, 6, undefined, mutual).map((x) => x.score.total), `seed=${seed}`).toEqual(want);
+        }
+      });
+
+      it(`4+1 前幾名與暴力枚舉一致 rank=${rank} mutual=${mutual}`, () => {
+        for (let seed = 1; seed <= 5; seed++) {
+          const r = rng(seed * 8803);
+          const owned = prepAll(Array.from({ length: 10 }, (_, i) => crowded(r, `o${i}`)), true);
+          const supports = prepAll(Array.from({ length: 8 }, (_, i) => crowded(r, `s${i}`)), true);
+          const fours = combos(owned, 4);
+          const want = supports
+            .map((s) => Math.max(...fours.map((t) => scoreTeam([...t, s], rank, mutual).total)))
+            .sort((a, b) => b - a)
+            .slice(0, 3);
+          expect(solveWithSupport(owned, supports, rank, 3, undefined, mutual).map((x) => x.team.score.total), `seed=${seed}`).toEqual(want);
+        }
+      });
+    }
+  }
+});

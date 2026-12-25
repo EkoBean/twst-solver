@@ -116,3 +116,22 @@ describe('explainTeam 與求解器分數一致', () => {
     }
   });
 });
+
+describe('DUO 名額已滿', () => {
+  // A、B、C 都指向 X，X 只能綁兩張
+  const x = mk('x', 'X', '', []);
+  const a = mk('a', 'A', 'X', [['X', 'ATKUP(小)']]);
+  const b = mk('b', 'B', 'X', [['X', 'ATKUP(小)']]);
+  const c = mk('c', 'C', 'X', [['X', 'ATKUP(小)']]);
+  const links = explainTeam([x, a, b, c], DEFAULT_WEIGHTS);
+
+  it('只有兩張成立，畫面的 DUO 數與求解器一致', () => {
+    expect(countsOf(links).duo).toBe(2);
+    expect(scoreTeam([x, a, b, c].map((k) => prepareCard(k, true, DEFAULT_WEIGHTS)), 'duo').duo).toBe(2);
+  });
+
+  it('沒排進名額的那張：頭像因為 buddy 仍亮起，DUO 旗幟不亮', () => {
+    const full = links.find((l) => l.duo && !l.duo.matched);
+    expect(full && targetsOf(full)[0]).toMatchObject({ chara: 'X', lit: true, isDuo: true, duoLit: false });
+  });
+});

@@ -1,3 +1,4 @@
+import { bindDuo, bindIds, type DuoBinding } from './duo';
 import { parseSkill } from './skills';
 import type {
   Card,
@@ -10,20 +11,20 @@ import type {
 } from './types';
 
 /**
- * 計分規則（與 simulator/buddycount 的角色集合判定一致）：
+ * 計分規則：
  * - 隊伍的「角色集合」S = 隊上所有卡的 chara。同角色重複只算一次。
  * - buddy：每張卡的 3 個槽，buddyNc 在 S 內，就加該槽技能分。
- * - DUO：卡的 duo 不為空且在 S 內，加 1。
+ * - DUO：卡的 duo 在 S 內，而且兩張卡都還有名額才成立，成立加 1。一張卡最多和兩張隊友綁 DUO（見 duo.ts）。
+ * - 相互 DUO：a 角色的卡與 b 角色的卡互相綁定，每對角色加 mutual 分。
  *
- * 關鍵觀察：分數只取決於「角色集合 S」和「每張卡自己的槽」。
- * 所以不枚舉卡片組合，而是枚舉 S；對固定的 S，每張卡的價值互相獨立，
- * 最佳解 = 每個角色各取一張最高分的卡（確保 S 被完整覆蓋），
- * 剩下名額取其餘最高分的卡。這樣是精確解，而且只要枚舉角色子集
- * （約 25 個角色、最多 5 個，約 7 萬種），不用枚舉上億種卡片組合。
+ * 求解分兩步，結果仍是精確解：
  *
- * 相互 DUO 加分：隊上有 a 角色的卡 DUO 指向 b、同時有 b 角色的卡 DUO 指向 a，
- * 這一對角色加 mutual 分（每對角色最多加一次）。這一條取決於「選了哪張卡」而不只是角色集合，
- * 所以求解時多枚舉「要啟動哪幾對」：對每種啟動組合，強制選入能成對的卡，其餘照舊。
+ * 1. 上限：先不管名額。這時分數只取決於「角色集合 S」和「每張卡自己的槽」，
+ *    所以枚舉 S（約 25 個角色、最多 5 個，約 7 萬種）就好，不用枚舉上億種卡片組合：
+ *    對固定的 S，每個角色各取一張最高分的卡，剩下名額取其餘最高分的卡（bestCover）。
+ *    相互 DUO 取決於選了哪張卡，所以多枚舉「要啟動哪幾對」（coverWithMutual）。
+ * 2. 名額：把上限的隊伍照名額重算。分數沒掉，它就是這個 S 的最佳解。
+ *    掉了的先記下來，由上限高到低重新搜尋（searchCapped）；上限已經進不了排名的就不用再找。
  */
 
 export interface PreparedCard {
@@ -71,28 +72,13 @@ function combine(duo: number, buddy: number, rank: RankPriority, elem = 0, typed
 /** 參考實作：直接算一支隊伍的分數。求解器的結果必須與它一致。 */
 export function scoreTeam(team: PreparedCard[], rank: RankPriority, mutual = 0): TeamScore {
   const set = new Set(team.map((p) => p.card.chara));
-  let duo = 0;
   let buddy = 0;
-  for (const p of team) {
-    if (p.card.duo && set.has(p.card.duo)) duo += 1;
-    for (const s of p.slots) if (s.w > 0 && set.has(s.char)) buddy += s.w;
-  }
-  duo += mutual * mutualPairs(team.map((p) => p.card)).length;
+  for (const p of team) for (const s of p.slots) if (s.w > 0 && set.has(s.char)) buddy += s.w;
+  const bound: DuoBinding = bindDuo(team.map((p) => p.card), mutual);
+  const duo = bound.duo + mutual * bound.pairs.length;
   const typed = team.reduce((n, p) => n + p.typeMatch, 0);
   const elem = team.reduce((n, p) => n + p.elemScore, 0);
   return { duo, buddy, typed, elem, total: combine(duo, buddy, rank, elem, typed) };
-}
-
-/** 隊上互相 DUO 的角色對（a 的卡指向 b，b 的卡也指向 a），每對只列一次。 */
-export function mutualPairs(team: Card[]): [string, string][] {
-  const SEP = '\u0000';
-  const edges = new Set(team.filter((c) => c.duo && c.duo !== c.chara).map((c) => `${c.chara}${SEP}${c.duo}`));
-  const out: [string, string][] = [];
-  for (const e of edges) {
-    const [a, b] = e.split(SEP) as [string, string];
-    if (a < b && edges.has(`${b}${SEP}${a}`)) out.push([a, b]);
-  }
-  return out;
 }
 
 // ---- 內部：以角色索引加速 ----
@@ -126,8 +112,12 @@ function makeIndexer(universe: string[]) {
   };
 }
 
+/** 一張卡自己的分數，DUO 只看對象在不在 S 內，不管名額。 */
 function cardValue(c: Indexed, member: Uint8Array, rank: RankPriority): number {
-  const duo = c.duoCi >= 0 && member[c.duoCi] ? 1 : 0;
+  return ownValue(c, member, rank, c.duoCi >= 0 && member[c.duoCi] ? 1 : 0);
+}
+
+function ownValue(c: Indexed, member: Uint8Array, rank: RankPriority, duo: 0 | 1): number {
   let buddy = 0;
   for (let i = 0; i < 3; i++) {
     const ci = c.slotCi[i] as number;
@@ -158,6 +148,14 @@ function forEachSubset(
     }
   };
   rec(0);
+}
+
+/** 暫時把 chars 標成 S 的成員，跑完 fn 再還原。 */
+function withMembers(member: Uint8Array, chars: number[], fn: () => void): void {
+  const prev = chars.map((ci) => member[ci] as number);
+  for (const ci of chars) member[ci] = 1;
+  fn();
+  chars.forEach((ci, i) => (member[ci] = prev[i] as number));
 }
 
 /**
@@ -289,6 +287,119 @@ function coverWithMutual(
   return best;
 }
 
+// 分數的最小單位是 1，浮點誤差遠小於這個值
+const EPS = 1e-3;
+
+/** 依名額計算隊伍總分。DUO 的綁法只取決於「角色與對象」的排列，重複率很高，所以記住算過的。 */
+function makeCappedScorer(rank: RankPriority, mutual: number) {
+  const unit = rank === 'duo' ? HI : LO;
+  const memo = new Map<number, number>();
+  const local = new Map<number, number>();
+  const duoValue = (team: Indexed[]): number => {
+    local.clear();
+    for (const c of team) if (!local.has(c.ci)) local.set(c.ci, local.size);
+    let key = team.length;
+    for (const c of team) key = key * 42 + (local.get(c.ci) as number) * 7 + (local.get(c.duoCi) ?? -1) + 1;
+    let v = memo.get(key);
+    if (v === undefined) {
+      const b = bindIds(team.map((c) => local.get(c.ci) as number), team.map((c) => local.get(c.duoCi) ?? -1), mutual);
+      v = (b.duo + mutual * b.pairs.length) * unit;
+      memo.set(key, v);
+    }
+    return v;
+  };
+  const score = (team: Indexed[], member: Uint8Array): number => {
+    let total = duoValue(team);
+    for (const c of team) total += ownValue(c, member, rank, 0);
+    return total;
+  };
+  return { unit, mutual, duoValue, score };
+}
+type CappedScorer = ReturnType<typeof makeCappedScorer>;
+
+/**
+ * 考慮名額，在「角色集合恰為 subset」的前提下找分數高於 floor 的最佳 size 張卡（不含 pre）。
+ * 名額只看角色與對象，所以每個角色依「DUO 對象」分組，組內只有自身分數最高的幾張有機會入選。
+ * 找不到更好的就回傳 null。total 含 pre；cards 不含 pre。
+ */
+function searchCapped(
+  subset: number[],
+  size: number,
+  byChar: Indexed[][],
+  member: Uint8Array,
+  rank: RankPriority,
+  pre: Indexed[],
+  scorer: CappedScorer,
+  floor: number,
+): { total: number; cards: Indexed[] } | null {
+  const covered = new Set(pre.map((c) => c.ci));
+  const open = subset.filter((ci) => !covered.has(ci));
+  const spare = size - open.length; // 每個角色各一張之後還能多放幾張
+  if (spare < 0) return null;
+
+  interface Item {
+    c: Indexed;
+    own: number; // 不含 DUO
+    top: number; // DUO 成立時
+  }
+  const itemsOf = new Map<number, Item[]>();
+  for (const ci of subset) {
+    const keep = spare + (covered.has(ci) ? 0 : 1);
+    const groups = new Map<number, Item[]>();
+    for (const c of byChar[ci] ?? []) {
+      if (pre.includes(c)) continue;
+      const hit = c.duoCi >= 0 && member[c.duoCi] === 1;
+      const own = ownValue(c, member, rank, 0);
+      const g = hit ? c.duoCi : -1;
+      const list = groups.get(g) ?? [];
+      list.push({ c, own, top: own + (hit ? scorer.unit : 0) });
+      groups.set(g, list);
+    }
+    itemsOf.set(ci, [...groups.values()].flatMap((l) => l.sort((a, b) => b.own - a.own).slice(0, keep)).sort((a, b) => b.top - a.top));
+  }
+  const all = subset.flatMap((ci) => itemsOf.get(ci) as Item[]).sort((a, b) => b.top - a.top);
+
+  // 每組相互 DUO 要用掉兩張卡，由此得到加分的上限
+  const bonus = scorer.mutual > 0 ? scorer.mutual * scorer.unit * Math.floor((size + pre.length) / 2) : 0;
+  const tail: number[] = new Array(open.length + 1).fill(0); // tail[k]：第 k 個角色起，各取一張的上限
+  for (let k = open.length - 1; k >= 0; k--) {
+    const first = (itemsOf.get(open[k] as number) as Item[])[0];
+    if (!first) return null;
+    tail[k] = (tail[k + 1] as number) + first.top;
+  }
+  const spareTop = all[0]?.top ?? 0;
+
+  let best: { total: number; cards: Indexed[] } | null = null;
+  let bar = floor + EPS;
+  const team = [...pre];
+  const rec = (k: number, from: number, left: number, own: number, top: number) => {
+    if (k === open.length && left === 0) {
+      const total = own + scorer.duoValue(team);
+      if (total > bar) {
+        best = { total, cards: team.slice(pre.length) };
+        bar = total + EPS;
+      }
+      return;
+    }
+    const cover = k < open.length;
+    const items = cover ? (itemsOf.get(open[k] as number) as Item[]) : all;
+    for (let i = cover ? 0 : from; i < items.length; i++) {
+      const it = items[i] as Item;
+      const rest = cover ? (tail[k + 1] as number) + left * spareTop : (left - 1) * it.top;
+      if (top + it.top + rest + bonus <= bar) break; // 依 top 由高到低，後面只會更低
+      if (!cover && team.includes(it.c)) continue;
+      team.push(it.c);
+      if (cover) rec(k + 1, 0, left, own + it.own, top + it.top);
+      else rec(k, i + 1, left - 1, own + it.own, top + it.top);
+      team.pop();
+    }
+  };
+  const preOwn = pre.reduce((n, c) => n + ownValue(c, member, rank, 0), 0);
+  const preTop = pre.reduce((n, c) => n + cardValue(c, member, rank), 0);
+  rec(0, 0, spare, preOwn, preTop);
+  return best;
+}
+
 function groupByChar(cards: Indexed[], n: number): Indexed[][] {
   const byChar: Indexed[][] = Array.from({ length: n }, () => []);
   for (const c of cards) if (c.ci >= 0) (byChar[c.ci] as Indexed[]).push(c);
@@ -302,13 +413,20 @@ function universeOf(...pools: PreparedCard[][]): string[] {
 }
 
 class TopN {
-  private items: { total: number; key: string; payload: Indexed[]; support?: Indexed }[] = [];
+  private items: { total: number; key: string; group: number; payload: Indexed[] }[] = [];
   constructor(private readonly n: number) {}
-  offer(total: number, payload: Indexed[], support?: Indexed): void {
-    if (this.items.length >= this.n && total <= (this.items[this.items.length - 1] as { total: number }).total) return;
-    const key = [...payload.map((c) => c.p.card.name)].sort().join('|') + (support ? `+${support.p.card.name}` : '');
+  /** 要高於這個分數才進得了排名 */
+  floor(): number {
+    return this.items.length >= this.n ? (this.items[this.items.length - 1] as { total: number }).total : -Infinity;
+  }
+  /** group：第幾個角色組合。同一組合只留最高分的一隊 */
+  offer(total: number, payload: Indexed[], group: number): void {
+    if (total <= this.floor()) return;
+    const key = [...payload.map((c) => c.p.card.name)].sort().join('|');
     if (this.items.some((it) => it.key === key)) return;
-    this.items.push({ total, key, payload, support });
+    const old = this.items.findIndex((it) => it.group === group);
+    if (old >= 0) this.items.splice(old, 1);
+    this.items.push({ total, key, group, payload });
     this.items.sort((a, b) => b.total - a.total);
     if (this.items.length > this.n) this.items.pop();
   }
@@ -358,11 +476,29 @@ export function solveOwned(
   const top = new TopN(topN);
   const ownedChars = universe.map((_, i) => i).filter((i) => (byChar[i] as Indexed[]).length > 0);
 
+  const pre = fixedIdx ? [fixedIdx] : [];
+  const scorer = makeCappedScorer(rank, mutual);
+  // 照名額重算後掉分的角色組合：bound = 不管名額的上限，got = 目前這隊的實際分數
+  const pending: { subset: number[]; bound: number; got: number; group: number }[] = [];
+  let group = 0;
+
   forEachSubset(ownedChars, k, member, (subset) => {
-    const best = coverWithMutual(subset, k, byChar, edge, universe.length, member, rank, mutual, fixedIdx ? [fixedIdx] : []);
-    if (!best) return;
-    top.offer(best.total, fixedIdx ? [...best.cards, fixedIdx] : best.cards);
+    group++;
+    const best = coverWithMutual(subset, k, byChar, edge, universe.length, member, rank, mutual, pre);
+    if (!best || best.total <= top.floor()) return;
+    const team = [...best.cards, ...pre];
+    const got = scorer.score(team, member);
+    top.offer(got, team, group);
+    if (got < best.total - EPS) pending.push({ subset: [...subset], bound: best.total, got, group });
   });
+  pending.sort((a, b) => b.bound - a.bound);
+  for (const w of pending) {
+    if (w.bound <= top.floor()) break;
+    withMembers(member, w.subset, () => {
+      const better = searchCapped(w.subset, k, byChar, member, rank, pre, scorer, Math.max(w.got, top.floor()));
+      if (better) top.offer(better.total, [...better.cards, ...pre], w.group);
+    });
+  }
   return top.all().map((it) => toResult(it.payload, undefined, rank, mutual));
 }
 
@@ -396,6 +532,10 @@ export function solveWithSupport(
   // 每張 support 目前找到的最佳（總分與 4 張手牌）
   if (fixedIdx && fixedIdx.ci >= 0) member[fixedIdx.ci] = 1;
   const bestPer = new Map<string, { total: number; own: Indexed[]; support: Indexed }>();
+  const scorer = makeCappedScorer(rank, mutual);
+  const fixedPre = fixedIdx ? [fixedIdx] : [];
+  // 照名額重算後掉分的組合，依 support 分開記
+  const pending = new Map<string, { support: Indexed; bound: number; todo: { subset: number[]; bound: number }[] }>();
 
   forEachSubset(ownedChars, OWN, member, (subset) => {
     // support 角色 x 可以是 universe 內任何角色；若 x 不在 subset，先把它標進 S
@@ -404,7 +544,6 @@ export function solveWithSupport(
       if (!list || list.length === 0) continue;
       const wasMember = member[x] === 1;
       member[x] = 1;
-      const fixedPre = fixedIdx ? [fixedIdx] : [];
       // 手牌部分只算一次，每張 support 再各加自己的分數
       const own = coverWithMutual(subset, OWN, ownedBy, edge, nU, member, rank, mutual, fixedPre);
       if (own) {
@@ -422,13 +561,39 @@ export function solveWithSupport(
               cards = fixedIdx ? [...withS.cards, fixedIdx] : withS.cards;
             }
           }
-          const prev = bestPer.get(s.p.card.name);
-          if (!prev || total > prev.total) bestPer.set(s.p.card.name, { total, own: cards, support: s });
+          const name = s.p.card.name;
+          const prev = bestPer.get(name);
+          if (prev && total <= prev.total) continue; // total 是上限，連上限都沒贏就不用算名額
+          const got = scorer.score([...cards, s], member);
+          if (!prev || got > prev.total) bestPer.set(name, { total: got, own: cards, support: s });
+          if (got < total - EPS) {
+            const w = pending.get(name) ?? { support: s, bound: -Infinity, todo: [] };
+            w.todo.push({ subset: [...subset], bound: total });
+            w.bound = Math.max(w.bound, total);
+            pending.set(name, w);
+          }
         }
       }
       if (!wasMember) member[x] = 0;
     }
   });
+
+  // 只需要前 topN 名是精確的：由上限最高的 support 開始補算，上限進不了排名就停
+  const nth = () => [...bestPer.values()].map((b) => b.total).sort((a, b) => b - a)[topN - 1] ?? -Infinity;
+  for (const [name, w] of [...pending].sort((a, b) => b[1].bound - a[1].bound)) {
+    const bar = nth();
+    if (w.bound <= bar) break;
+    w.todo.sort((a, b) => b.bound - a.bound);
+    for (const { subset, bound } of w.todo) {
+      const cur = bestPer.get(name) as { total: number };
+      const floor = Math.max(cur.total, bar);
+      if (bound <= floor) break;
+      withMembers(member, [...subset, w.support.ci], () => {
+        const better = searchCapped(subset, OWN, ownedBy, member, rank, [...fixedPre, w.support], scorer, floor);
+        if (better) bestPer.set(name, { total: better.total, own: [...better.cards, ...fixedPre], support: w.support });
+      });
+    }
+  }
 
   return [...bestPer.values()]
     .sort((a, b) => b.total - a.total)
