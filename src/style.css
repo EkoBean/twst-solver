@@ -261,6 +261,19 @@ input[type="number"], select {
 .col-targets { display: flex; flex-wrap: nowrap; gap: 2px; align-items: flex-start; }
 .col-targets .target-sm { --tw: 40px; }
 .col-targets .host-sm { width: 32px; }
+/* 圖例：用和下方相同的樣式當樣本 */
+.legend { display: grid; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.legend ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend-tile { width: 18px; border-width: 2px; border-radius: 5px; background: var(--accent); }
+.legend .target-flag { position: static; }
+.legend .target-sub { font-size: 0.8rem; font-weight: 700; }
+/* 可點的對象頭像：點擊、滑過、鍵盤聚焦都會顯示技能 */
+.target-host { position: relative; display: block; }
+.target-host.open { z-index: 50; }
+.target-btn { display: block; padding: 0; border: 0; border-radius: 8px; background: transparent; }
+.tip-skill { margin-top: 4px; overflow-wrap: anywhere; }
+.tip-status { color: var(--tip-muted); }
 /* DUO 小旗幟：掛在對象頭像右上角 */
 .target-flag {
   position: absolute; top: -7px; right: -9px; z-index: 2;
@@ -314,7 +327,7 @@ input[type="number"], select {
 }
 
 .sub-title { font-size: 0.95rem; margin: 14px 0 4px; color: var(--accent-text); }
-.mutual-note { color: var(--accent-text); font-weight: 600; }
+.mutual-note { margin-top: 10px; font-size: 0.85rem; color: var(--accent-text); font-weight: 600; }
 
 /* ---- 可收闔的選擇區（新卡頁：角色 → 卡片） ---- */
 .pick-stack { display: grid; gap: 10px; margin-top: 12px; }

@@ -58,6 +58,11 @@ describe('targetsOf：顯示用的對象清單', () => {
     expect(t.find((x) => x.chara === 'B')?.score).toBe(4); // ATK 中 2 × 倍率 2
   });
 
+  it('不成立的槽也帶出技能原文，但分數為 0', () => {
+    const t = targetsOf(cardLinks(a, [a, b], DEFAULT_WEIGHTS));
+    expect(t.map((x) => [x.skill, x.score])).toEqual([['ATKUP(中)', 4], ['HPUP(小)', 0], ['ATKUP(小)', 0]]);
+  });
+
   it('DUO 對象不在 buddy 裡（資料有 3 張這種卡），多放一個只有旗幟的頭像', () => {
     const x = mk('x', 'X', 'G', [['B', 'HPUP(小)']]);
     const t = targetsOf(cardLinks(x, [x, b], DEFAULT_WEIGHTS));

@@ -52,8 +52,9 @@ export interface TargetInfo {
   lit: boolean;
   /** 這個對象同時是 DUO 對象 → 右上角掛 DUO 小旗幟 */
   isDuo: boolean;
-  /** 該槽 buddy 成立時的分數與技能（不成立或只是 DUO 時為 0 / 空字串） */
+  /** 該槽 buddy 成立時的分數（不成立或只是 DUO 時為 0） */
   score: number;
+  /** 該槽的技能原文，不論是否成立（只是 DUO、沒有 buddy 槽時為空字串） */
   skill: string;
 }
 
@@ -71,7 +72,7 @@ export function targetsOf(links: CardLinks): TargetInfo[] {
       lit: b.matched || (isDuo && duo.matched),
       isDuo,
       score: b.matched ? b.score : 0,
-      skill: b.matched ? b.skill : '',
+      skill: b.skill,
     };
   });
   if (duo && !out.some((t) => t.isDuo)) {

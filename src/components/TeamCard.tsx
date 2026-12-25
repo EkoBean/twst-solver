@@ -4,7 +4,8 @@ import { useT } from '../i18n';
 import { mutualPairs } from '../solver';
 import type { TeamResult, Weights } from '../types';
 import { CardTile } from './CardTile';
-import { TargetAvatar } from './TargetAvatar';
+import { TargetButton } from './TargetButton';
+import { TeamLegend } from './TeamLegend';
 
 interface Props {
   index?: number;
@@ -57,8 +58,15 @@ export function TeamCard({ index, label, markName, team, isSupport, weights }: P
         })}
       </div>
 
+      {mutual.length > 0 && (
+        <p class="mutual-note">
+          {t('team.mutual', { pairs: mutual.map(([a, b]) => `${a} × ${b}`).join(t('team.mutual.sep')), n: weights.mutualDuo })}
+        </p>
+      )}
+
       {open && (
         <section class="detail" aria-label={t('team.detail')}>
+          <TeamLegend />
           <div class="cols">
             {links.map((l, i) => (
               <CardColumn key={i} links={l} team={team} support={(isSupport && i === links.length - 1) || l.card.name === markName} />
@@ -81,15 +89,7 @@ function CardColumn({ links, team, support }: { links: CardLinks; team: TeamResu
       </div>
       <div class="col-targets">
         {targetsOf(links).map((x, i) => (
-          <TargetAvatar
-            key={i}
-            chara={x.chara}
-            lit={x.lit}
-            card={x.lit ? teamCardOf(x.chara) : undefined}
-            flag={x.isDuo ? t('tip.duoFlag') : undefined}
-            sub={x.score > 0 ? `+${x.score}` : undefined}
-            hint={x.skill || undefined}
-          />
+          <TargetButton key={i} target={x} teamCard={teamCardOf(x.chara)} />
         ))}
       </div>
     </div>
