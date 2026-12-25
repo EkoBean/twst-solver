@@ -1,12 +1,12 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
-import type { Catalog } from '../data';
+import { useId, useMemo, useRef, useState } from 'preact/hooks';
+import { groupByDorm, type Catalog } from '../data';
 import { clearFriendPool, friendPoolStore, importFriendPool, toggleFriendCard } from '../friendPool';
 import { useT } from '../i18n';
 import { useStore } from '../store';
 import { CardOverview } from './CardOverview';
 import { CardTile } from './CardTile';
-import { CharaPicker } from './CharaPicker';
 import { Collapse } from './Collapse';
+import { TargetAvatar } from './TargetAvatar';
 
 /** 編輯朋友卡池：先選角色再勾卡，或匯入朋友的手牌檔。兩個計算頁共用同一份卡池。 */
 export function FriendPool({ catalog }: { catalog: Catalog }) {
@@ -14,7 +14,9 @@ export function FriendPool({ catalog }: { catalog: Catalog }) {
   const pool = useStore(friendPoolStore);
   const names = useMemo(() => new Set(pool), [pool]);
   const selected = useMemo(() => catalog.cards.filter((c) => names.has(c.name)), [catalog, names]);
-  const charas = useMemo(() => [...new Set(catalog.cards.map((c) => c.chara))], [catalog]);
+  // 依寮排序但不分組：不加寮名標題，整排頭像才夠矮，手機上看得到下方展開的卡片
+  const charas = useMemo(() => groupByDorm([...new Set(catalog.cards.map((c) => c.chara))]).flatMap((g) => g.charas), [catalog]);
+  const id = useId();
   const [chara, setChara] = useState('');
   const [listOpen, setListOpen] = useState(false);
   const [msgs, setMsgs] = useState<{ kind: 'ok' | 'warn' | 'err'; text: string }[]>([]);
@@ -64,17 +66,37 @@ export function FriendPool({ catalog }: { catalog: Catalog }) {
       ))}
       <p class="note">{t('friend.hint')}</p>
 
-      <CharaPicker title={t('friend.pick')} charas={charas} value={chara} onChange={setChara} />
-      {chara && (
-        <div class="pick-grid pick-cards">
-          {catalog.cards.filter((c) => c.chara === chara).map((c) => (
-            <div key={c.name} class="pick-card">
-              <CardTile card={c} size="md" lit={names.has(c.name)} onClick={() => toggleFriendCard(c.name)}>
-                {names.has(c.name) && <span class="own-mark" aria-hidden="true">✓</span>}
-              </CardTile>
-              <span class="pick-cap">{c.costume}</span>
-            </div>
+      <div>
+        <span class="field-label" id={`${id}-label`}>{t('friend.pick')}</span>
+        {/* 頭像列永遠留在原位，只有下方同一個區塊換內容，切換角色時頭像不會移動 */}
+        <div class="chara-strip" role="group" aria-labelledby={`${id}-label`}>
+          {charas.map((c) => (
+            <button
+              key={c}
+              type="button"
+              class={`pick-btn${c === chara ? ' on' : ''}`}
+              aria-expanded={c === chara}
+              aria-controls={c === chara ? `${id}-cards` : undefined}
+              onClick={() => setChara(c === chara ? '' : c)}
+            >
+              <TargetAvatar chara={c} size="xs" />
+            </button>
           ))}
+        </div>
+      </div>
+      {chara && (
+        <div class="chara-cards" id={`${id}-cards`} role="group" aria-label={chara}>
+          <strong>{chara}</strong>
+          <div class="pick-grid pick-cards">
+            {catalog.cards.filter((c) => c.chara === chara).map((c) => (
+              <div key={c.name} class="pick-card">
+                <CardTile card={c} size="md" lit={names.has(c.name)} onClick={() => toggleFriendCard(c.name)}>
+                  {names.has(c.name) && <span class="own-mark" aria-hidden="true">✓</span>}
+                </CardTile>
+                <span class="pick-cap">{c.costume}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
