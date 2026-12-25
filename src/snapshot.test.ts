@@ -52,4 +52,13 @@ describe('changedConditions', () => {
   it('手動輸入的卡名稱固定，要比內容', () => {
     expect(changedConditions(snap({}, undefined, mk('x')), snap({}, undefined, { ...mk('x'), duo: 'b' }))).toEqual(['card']);
   });
+
+  it('4+1 時，support 來源或朋友卡池內容改變就算過期', () => {
+    const f = (limit?: string[], patch: Partial<Settings> = {}) =>
+      takeSnapshot({ ...DEFAULT_SETTINGS, ...patch }, new Set(['a']), cards, undefined, limit && new Set(limit));
+    expect(changedConditions(f(), f(['a']))).toEqual(['support']);
+    expect(changedConditions(f(['a', 'b']), f(['a', 'c']))).toEqual(['support']);
+    expect(changedConditions(f(['a', 'b']), f(['b', 'a', 'unknown']))).toEqual([]);
+    expect(changedConditions(f(['a']), f(undefined, { mode: '5' }))).toEqual(['mode']);
+  });
 });

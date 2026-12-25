@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { buildPools, cardLabel, type Catalog } from '../data';
+import { friendPoolStore, supportLimit } from '../friendPool';
 import { handStore, ownedNames } from '../handFile';
 import { useT } from '../i18n';
 import { excludedRarities, newCardSettingsStore } from '../settings';
@@ -8,8 +9,8 @@ import { changedConditions, takeSnapshot, type Condition, type Snapshot } from '
 import { useStore } from '../store';
 import type { Card, CardTypePref, Element, TeamResult, Weights } from '../types';
 import { CardTile } from './CardTile';
+import { CharaCards } from './CharaCards';
 import { CharaPicker } from './CharaPicker';
-import { Collapse } from './Collapse';
 import { ResultHead } from './ResultHead';
 import { TeamCard } from './TeamCard';
 import { SolverControls, weightsOf } from './SolverControls';
@@ -55,19 +56,21 @@ interface Result {
   /** 沒有這張卡時的最佳隊伍，比較用 */
   before: TeamResult | null;
   filtered: boolean;
+  /** 4+1 但朋友卡池裡沒有符合條件的卡 */
+  noSupport: boolean;
 }
 
 export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () => void }) {
   const { t } = useT();
   const s = useStore(newCardSettingsStore);
   const doc = useStore(handStore);
+  const friendPool = useStore(friendPoolStore);
   const owned = useMemo(() => ownedNames(doc), [doc]);
   const charas = useMemo(() => [...new Set(catalog.cards.map((c) => c.chara))], [catalog]);
 
   const [source, setSource] = useState<Source>('pick');
   const [pickChara, setPickChara] = useState('');
   const [pickName, setPickName] = useState('');
-  const [cardOpen, setCardOpen] = useState(false);
   const [mChara, setMChara] = useState('');
   const [mElems, setMElems] = useState<(Element | '')[]>(['', '', '']);
   const [mDuo, setMDuo] = useState('');
@@ -85,7 +88,6 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
     );
   }
 
-  const pickCards = catalog.cards.filter((c) => c.chara === pickChara);
   const picked = source === 'pick' ? catalog.byName.get(pickName) : undefined;
 
   function manualCard(): Card {
@@ -113,8 +115,10 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
   }
 
   const current = source === 'pick' ? picked : mChara ? manualCard() : undefined;
-  const canRun = !!current;
-  const now = takeSnapshot(s, owned, catalog.cards, current);
+  const limit = supportLimit(s, friendPool);
+  const now = takeSnapshot(s, owned, catalog.cards, current, limit);
+  const poolEmpty = now.friends?.size === 0;
+  const canRun = !!current && !poolEmpty;
 
   function run() {
     const card = current;
@@ -125,7 +129,7 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
       // 基準：手牌扣掉這張卡（它若已持有，效益就是「有它」比「沒有它」多多少）
       const without = new Set(owned);
       without.delete(card.name);
-      const pools = buildPools(catalog.cards, without, weights, s.element, excludedRarities(s));
+      const pools = buildPools(catalog.cards, without, weights, s.element, excludedRarities(s), limit);
       const filtered = s.element !== null && !hasElement(card, s.element);
       const mutual = weights.mutualDuo;
       let teams: TeamResult[] = [];
@@ -141,7 +145,7 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
           before = solveOwned(pools.owned, size, s.rank, 1, undefined, mutual)[0] ?? null;
         }
       }
-      setOut({ card, used: now, weights, teams, before, filtered });
+      setOut({ card, used: now, weights, teams, before, filtered, noSupport: s.mode === '4+1' && pools.supports.length === 0 });
       setBusy(false);
     }, 30);
   }
@@ -169,43 +173,26 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
 
         {source === 'pick' ? (
           <div class="pick-stack">
-            <CharaPicker
-              title={t('new.pick.chara')}
-              charas={charas}
-              value={pickChara}
-              defaultOpen
-              onChange={(c) => {
-                if (c !== pickChara) setPickName('');
+            <CharaCards
+              title={t('new.pick.hint')}
+              catalog={catalog}
+              chara={pickChara}
+              onChara={(c) => {
+                setPickName('');
                 setPickChara(c);
-                setCardOpen(true);
               }}
+              renderCard={(c) => (
+                <CardTile card={c} size="md" highlight={c.name === pickName} onClick={() => setPickName(c.name)}>
+                  {owned.has(c.name) && <span class="own-mark" aria-label="owned">✓</span>}
+                </CardTile>
+              )}
             />
-            {pickChara && (
-              <Collapse
-                open={cardOpen}
-                onToggle={setCardOpen}
-                title={t('new.pick.card')}
-                summary={picked ? <span class="pick-sum"><CardTile card={picked} size="sm" tooltip={false} /><span class="pick-cap-inline">{cardLabel(picked)}</span></span> : undefined}
-              >
-                <div class="pick-grid pick-cards">
-                  {pickCards.map((c) => (
-                    <div key={c.name} class="pick-card">
-                      <CardTile
-                        card={c}
-                        size="md"
-                        highlight={c.name === pickName}
-                        onClick={() => {
-                          setPickName(c.name);
-                          setCardOpen(false);
-                        }}
-                      >
-                        {owned.has(c.name) && <span class="own-mark" aria-label="owned">✓</span>}
-                      </CardTile>
-                      <span class="pick-cap">{c.costume}</span>
-                    </div>
-                  ))}
-                </div>
-              </Collapse>
+            {picked && (
+              <div class="pick-sum">
+                <span class="field-label">{t('new.pick.card')}</span>
+                <CardTile card={picked} size="sm" tooltip={false} />
+                <span class="pick-cap-inline">{cardLabel(picked)}</span>
+              </div>
             )}
           </div>
         ) : (
@@ -282,13 +269,13 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
 
         {picked && owned.has(picked.name) && <p class="msg">{t('new.pick.owned')}</p>}
         <h3 class="sub-title">{t('new.settings.title')}</h3>
-        <SolverControls store={newCardSettingsStore} />
+        <SolverControls store={newCardSettingsStore} catalog={catalog} />
         {current && excludedRarities(s).includes(current.rare) && <p class="note">{t('new.rarity.keep')}</p>}
         <div class="run-row">
           <button class="btn btn-primary" disabled={busy || !canRun} onClick={run}>
             {busy ? t('solver.running') : t('new.run')}
           </button>
-          {!canRun && <span class="note">{t('new.pick.empty')}</span>}
+          {!canRun && <span class="note">{t(current ? 'friend.empty' : 'new.pick.empty')}</span>}
         </div>
       </section>
 
@@ -318,6 +305,7 @@ function ResultTeams({ out }: { out: Result }) {
   const { t } = useT();
   const { before, teams, card, weights } = out;
   if (out.filtered) return <p class="msg msg-warn">{t('new.filtered', { el: out.used.settings.element ?? '' })}</p>;
+  if (out.noSupport) return <p class="msg msg-warn">{t('friend.noMatch')}</p>;
   if (teams.length === 0) return <p class="msg msg-warn">{t('new.teams.none')}</p>;
 
   const top = teams[0] as TeamResult;

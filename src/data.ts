@@ -87,7 +87,7 @@ export interface Pools {
 /**
  * 求解器的輸入。持有只看布林值（不看等級與突破）：
  * 所有卡的 buddy 技能一律取完全突破後的版本（buddy*s_totsu）。
- * support（朋友的卡）同樣視為完全突破，可以是整個卡池的任一張。
+ * support（朋友的卡）同樣視為完全突破，可以是整個卡池的任一張；有給 supportNames 時只從裡面挑。
  * element 與 excluded（要排除的稀有度）對手牌和 support 都套用。
  */
 export function buildPools(
@@ -96,11 +96,12 @@ export function buildPools(
   weights: Weights,
   element: Element | null,
   excluded: readonly string[] = [],
+  supportNames?: ReadonlySet<string>,
 ): Pools {
   const keep = (c: Card) => (element === null || hasElement(c, element)) && !excluded.includes(c.rare);
   return {
     owned: cards.filter((c) => owned.has(c.name) && keep(c)).map((c) => prepareCard(c, true, weights)),
-    supports: cards.filter(keep).map((c) => prepareCard(c, true, weights)),
+    supports: cards.filter((c) => (!supportNames || supportNames.has(c.name)) && keep(c)).map((c) => prepareCard(c, true, weights)),
   };
 }
 

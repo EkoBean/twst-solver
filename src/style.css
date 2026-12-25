@@ -339,9 +339,8 @@ input[type="number"], select {
 .own-mark { position: absolute; right: 2px; bottom: 2px; z-index: 2; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 0.65rem; font-weight: 800; background: var(--ok); color: #fff; }
 .pick-sum { display: inline-flex; align-items: center; gap: 8px; }
 .pick-cap-inline { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+:is(.pick-stack, .slot-chara) .collapse-head { min-height: 68px; } /* 有沒有選到角色都一樣高，選下去時下方的頭像才不會移動 */
 .collapse-head:has(.pick-sum) { padding-block: 5px; }
-.dorm-group + .dorm-group { margin-top: 12px; }
-.dorm-title { margin: 8px 0 4px; font-size: 0.78rem; letter-spacing: 0.04em; color: var(--accent-text); border-bottom: 1px solid var(--border); padding-bottom: 3px; }
 .elem-row { display: flex; gap: 8px; }
 .elem-row select { flex: 0 1 90px; min-width: 0; }
 .none-chip { margin-bottom: 6px; }
@@ -363,3 +362,14 @@ input[type="number"], select {
 .stale-text { display: grid; font-size: 0.9rem; }
 /* 過期的隊伍用虛線框，往下捲看不到上方提示時仍能分辨；不降低透明度，內容才保持可讀 */
 .is-stale .card { border: 1px dashed var(--warn); }
+
+/* ---- 朋友卡池 ---- */
+.support-from { display: grid; gap: 8px; margin-top: 12px; }
+.friend-pool { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.friend-pool .msg { margin-top: 0; }
+.friend-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chara-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 2px; margin-top: 4px; }
+.chara-strip .pick-btn { display: flex; justify-content: center; }
+/* 用 flow-root 包住內距，量到的高度才包含上方間隔 */
+.expand { display: flow-root; }
+.chara-cards { margin-top: 10px; display: grid; gap: 8px; padding: 10px 12px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface-2); }
