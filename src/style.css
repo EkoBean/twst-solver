@@ -123,6 +123,10 @@ button { cursor: pointer; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
 .spacer { flex: 1; }
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
+.controls-next { margin-top: 14px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.checks .check { min-height: 32px; }
+.checks .check input { margin: 0; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }

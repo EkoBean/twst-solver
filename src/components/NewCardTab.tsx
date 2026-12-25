@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { buildPools, cardLabel, type Catalog } from '../data';
 import { handStore, ownedNames } from '../handFile';
 import { useT } from '../i18n';
-import { newCardSettingsStore } from '../settings';
+import { excludedRarities, newCardSettingsStore } from '../settings';
 import { prepareCard, hasElement, solveOwned, solveWithSupport } from '../solver';
 import { changedConditions, takeSnapshot, type Condition, type Snapshot } from '../snapshot';
 import { useStore } from '../store';
@@ -125,7 +125,7 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
       // 基準：手牌扣掉這張卡（它若已持有，效益就是「有它」比「沒有它」多多少）
       const without = new Set(owned);
       without.delete(card.name);
-      const pools = buildPools(catalog.cards, without, weights, s.element);
+      const pools = buildPools(catalog.cards, without, weights, s.element, excludedRarities(s));
       const filtered = s.element !== null && !hasElement(card, s.element);
       const mutual = weights.mutualDuo;
       let teams: TeamResult[] = [];
@@ -283,6 +283,7 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
         {picked && owned.has(picked.name) && <p class="msg">{t('new.pick.owned')}</p>}
         <h3 class="sub-title">{t('new.settings.title')}</h3>
         <SolverControls store={newCardSettingsStore} />
+        {current && excludedRarities(s).includes(current.rare) && <p class="note">{t('new.rarity.keep')}</p>}
         <div class="run-row">
           <button class="btn btn-primary" disabled={busy || !canRun} onClick={run}>
             {busy ? t('solver.running') : t('new.run')}

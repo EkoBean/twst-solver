@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { buildPools, type Catalog } from '../data';
 import { handStore, ownedNames } from '../handFile';
 import { useT } from '../i18n';
-import { settingsStore } from '../settings';
+import { excludedRarities, settingsStore } from '../settings';
 import { changedConditions, takeSnapshot, type Snapshot } from '../snapshot';
 import { solveOwned, solveWithSupport } from '../solver';
 import { useStore } from '../store';
@@ -41,7 +41,7 @@ export function SolverTab({ catalog, goHand }: { catalog: Catalog; goHand: () =>
     setTimeout(() => {
       const t0 = performance.now();
       const weights = weightsOf(s);
-      const pools = buildPools(catalog.cards, owned, weights, s.element);
+      const pools = buildPools(catalog.cards, owned, weights, s.element, excludedRarities(s));
       const rank = s.rank;
       if (s.mode === '4+1') {
         const recs = solveWithSupport(pools.owned, pools.supports, rank, 15, undefined, weights.mutualDuo);
