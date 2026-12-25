@@ -9,8 +9,8 @@ import { changedConditions, takeSnapshot, type Condition, type Snapshot } from '
 import { useStore } from '../store';
 import type { Card, CardTypePref, Element, TeamResult, Weights } from '../types';
 import { CardTile } from './CardTile';
+import { CharaCards } from './CharaCards';
 import { CharaPicker } from './CharaPicker';
-import { Collapse } from './Collapse';
 import { ResultHead } from './ResultHead';
 import { TeamCard } from './TeamCard';
 import { SolverControls, weightsOf } from './SolverControls';
@@ -71,7 +71,6 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
   const [source, setSource] = useState<Source>('pick');
   const [pickChara, setPickChara] = useState('');
   const [pickName, setPickName] = useState('');
-  const [cardOpen, setCardOpen] = useState(false);
   const [mChara, setMChara] = useState('');
   const [mElems, setMElems] = useState<(Element | '')[]>(['', '', '']);
   const [mDuo, setMDuo] = useState('');
@@ -89,7 +88,6 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
     );
   }
 
-  const pickCards = catalog.cards.filter((c) => c.chara === pickChara);
   const picked = source === 'pick' ? catalog.byName.get(pickName) : undefined;
 
   function manualCard(): Card {
@@ -175,43 +173,26 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
 
         {source === 'pick' ? (
           <div class="pick-stack">
-            <CharaPicker
-              title={t('new.pick.chara')}
-              charas={charas}
-              value={pickChara}
-              defaultOpen
-              onChange={(c) => {
-                if (c !== pickChara) setPickName('');
+            <CharaCards
+              title={t('new.pick.hint')}
+              catalog={catalog}
+              chara={pickChara}
+              onChara={(c) => {
+                setPickName('');
                 setPickChara(c);
-                setCardOpen(true);
               }}
+              renderCard={(c) => (
+                <CardTile card={c} size="md" highlight={c.name === pickName} onClick={() => setPickName(c.name)}>
+                  {owned.has(c.name) && <span class="own-mark" aria-label="owned">✓</span>}
+                </CardTile>
+              )}
             />
-            {pickChara && (
-              <Collapse
-                open={cardOpen}
-                onToggle={setCardOpen}
-                title={t('new.pick.card')}
-                summary={picked ? <span class="pick-sum"><CardTile card={picked} size="sm" tooltip={false} /><span class="pick-cap-inline">{cardLabel(picked)}</span></span> : undefined}
-              >
-                <div class="pick-grid pick-cards">
-                  {pickCards.map((c) => (
-                    <div key={c.name} class="pick-card">
-                      <CardTile
-                        card={c}
-                        size="md"
-                        highlight={c.name === pickName}
-                        onClick={() => {
-                          setPickName(c.name);
-                          setCardOpen(false);
-                        }}
-                      >
-                        {owned.has(c.name) && <span class="own-mark" aria-label="owned">✓</span>}
-                      </CardTile>
-                      <span class="pick-cap">{c.costume}</span>
-                    </div>
-                  ))}
-                </div>
-              </Collapse>
+            {picked && (
+              <div class="pick-sum">
+                <span class="field-label">{t('new.pick.card')}</span>
+                <CardTile card={picked} size="sm" tooltip={false} />
+                <span class="pick-cap-inline">{cardLabel(picked)}</span>
+              </div>
             )}
           </div>
         ) : (
