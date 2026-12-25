@@ -79,6 +79,13 @@ const zh = {
   'solver.assume': '計算時，buddy 技能一律以完全突破後的效果計算；support 同樣視為完全突破。',
   'solver.result.title': '推薦結果',
 
+  'result.conditions': '這份結果的計算條件',
+  'result.hand': '手牌',
+  'result.weights.default': '預設值',
+  'result.stale': '以下是變更前的結果，和目前的設定不一致。',
+  'result.stale.changed': '已變更：{list}',
+  'result.rerun': '用目前設定重新計算',
+
   'tip.targets': 'buddy 對象（旗幟＝DUO）',
   'tip.duoFlag': 'D',
   'tip.none': '無',
@@ -200,6 +207,13 @@ const ja: Record<MsgKey, string> = {
   'solver.score.buddy': 'バディ',
   'solver.assume': '計算では、バディスキルはすべて完凸後の効果で扱います。サポートも完凸として扱います。',
   'solver.result.title': '推薦結果',
+
+  'result.conditions': 'この結果の計算条件',
+  'result.hand': '手持ち',
+  'result.weights.default': '初期値',
+  'result.stale': '以下は変更前の結果で、現在の設定とは一致しません。',
+  'result.stale.changed': '変更あり：{list}',
+  'result.rerun': '現在の設定で再計算',
 
   'tip.targets': 'バディ相手（旗＝DUO）',
   'tip.duoFlag': 'D',

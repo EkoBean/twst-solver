@@ -4,11 +4,13 @@ import { handStore, ownedNames } from '../handFile';
 import { useT } from '../i18n';
 import { newCardSettingsStore } from '../settings';
 import { prepareCard, hasElement, solveOwned, solveWithSupport } from '../solver';
+import { changedConditions, takeSnapshot, type Condition, type Snapshot } from '../snapshot';
 import { useStore } from '../store';
-import type { Card, CardTypePref, Element, TeamResult } from '../types';
+import type { Card, CardTypePref, Element, TeamResult, Weights } from '../types';
 import { CardTile } from './CardTile';
 import { CharaPicker } from './CharaPicker';
 import { Collapse } from './Collapse';
+import { ResultHead } from './ResultHead';
 import { TeamCard } from './TeamCard';
 import { SolverControls, weightsOf } from './SolverControls';
 
@@ -45,6 +47,9 @@ function skillString(s: Slot): string {
 
 interface Result {
   card: Card;
+  /** 這份結果的輸入與權重；顯示一律用它們，不用目前的設定 */
+  used: Snapshot;
+  weights: Weights;
   /** 一定包含這張卡的最佳隊伍（由高到低） */
   teams: TeamResult[];
   /** 沒有這張卡時的最佳隊伍，比較用 */
@@ -82,7 +87,6 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
 
   const pickCards = catalog.cards.filter((c) => c.chara === pickChara);
   const picked = source === 'pick' ? catalog.byName.get(pickName) : undefined;
-  const canRun = source === 'pick' ? !!picked : !!mChara;
 
   function manualCard(): Card {
     const sk = slots.map(skillString);
@@ -108,8 +112,12 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
     };
   }
 
+  const current = source === 'pick' ? picked : mChara ? manualCard() : undefined;
+  const canRun = !!current;
+  const now = takeSnapshot(s, owned, catalog.cards, current);
+
   function run() {
-    const card = source === 'pick' ? picked : manualCard();
+    const card = current;
     if (!card) return;
     setBusy(true);
     setTimeout(() => {
@@ -133,7 +141,7 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
           before = solveOwned(pools.owned, size, s.rank, 1, undefined, mutual)[0] ?? null;
         }
       }
-      setOut({ card, teams, before, filtered });
+      setOut({ card, used: now, weights, teams, before, filtered });
       setBusy(false);
     }, 30);
   }
@@ -283,15 +291,32 @@ export function NewCardTab({ catalog, goHand }: { catalog: Catalog; goHand: () =
         </div>
       </section>
 
-      {out && <ResultView out={out} weights={weightsOf(s)} el={s.element} />}
+      {out && <ResultView out={out} changed={changedConditions(out.used, now)} canRun={canRun} busy={busy} onRun={run} />}
     </div>
   );
 }
 
-function ResultView({ out, weights, el }: { out: Result; weights: ReturnType<typeof weightsOf>; el: Element | null }) {
+interface ResultViewProps {
+  out: Result;
+  changed: Condition[];
+  canRun: boolean;
+  busy: boolean;
+  onRun: () => void;
+}
+
+function ResultView({ out, changed, canRun, busy, onRun }: ResultViewProps) {
+  return (
+    <section class={`stack${changed.length > 0 ? ' is-stale' : ''}`} aria-live="polite">
+      <ResultHead used={out.used} changed={changed} canRun={canRun} busy={busy} onRun={onRun} />
+      <ResultTeams out={out} />
+    </section>
+  );
+}
+
+function ResultTeams({ out }: { out: Result }) {
   const { t } = useT();
-  const { before, teams, card } = out;
-  if (out.filtered) return <p class="msg msg-warn">{t('new.filtered', { el: el ?? '' })}</p>;
+  const { before, teams, card, weights } = out;
+  if (out.filtered) return <p class="msg msg-warn">{t('new.filtered', { el: out.used.settings.element ?? '' })}</p>;
   if (teams.length === 0) return <p class="msg msg-warn">{t('new.teams.none')}</p>;
 
   const top = teams[0] as TeamResult;
@@ -302,7 +327,7 @@ function ResultView({ out, weights, el }: { out: Result; weights: ReturnType<typ
   const support = (r: TeamResult) => r.supportName !== undefined;
 
   return (
-    <section class="stack" aria-live="polite">
+    <>
       <h3 class="sub-title">{t('new.after')}</h3>
       {teams.map((team, i) => (
         <TeamCard key={i} index={i + 1} team={team} isSupport={support(team)} weights={weights} markName={card.name} />
@@ -321,6 +346,6 @@ function ResultView({ out, weights, el }: { out: Result; weights: ReturnType<typ
         )}
       </div>
       {before && <TeamCard label={t('new.before')} team={before} isSupport={support(before)} weights={weights} />}
-    </section>
+    </>
   );
 }
