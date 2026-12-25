@@ -26,3 +26,33 @@ export function parseSkill(raw: string, w: Weights): number {
   }
   return total;
 }
+
+const SHORT: Record<string, string> = {
+  HPUP: 'HP',
+  ATKUP: 'ATK',
+  'HP&ATKUP': 'HP/ATK',
+  ダメージUP: 'ダメ↑',
+  被ダメージDOWN: '被ダメ↓',
+  クリティカル: 'クリ',
+  HP継続回復: '継続回復',
+};
+
+/** 把技能原文拆成一個個效果。'HP&ATKUP(小)' 是一個效果，不拆。 */
+export function skillParts(raw: string): string[] {
+  if (!raw) return [];
+  return raw.replace(/HP&ATKUP/g, 'HP+ATKUP').split('&').map((s) => s.replace('HP+ATKUP', 'HP&ATKUP'));
+}
+
+/** 一個效果的簡稱，大小留在括號裡。沒列過的效果顯示原文。 */
+export function shortSkill(part: string): string {
+  const at = part.indexOf('(');
+  const name = at < 0 ? part : part.slice(0, at);
+  const size = at < 0 ? '' : part.slice(at);
+  const known = SHORT[name];
+  if (known) return known + size;
+  const elem = /^(.)属性(ダメージUP|被ダメージDOWN)$/.exec(name);
+  if (elem) return `${elem[1]}${SHORT[elem[2] as string]}${size}`;
+  const immune = /^(.+)無効$/.exec(name);
+  if (immune) return `${immune[1]}×${size}`;
+  return part;
+}
