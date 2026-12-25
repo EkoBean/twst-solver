@@ -2,7 +2,7 @@ import type { Settings } from './settings';
 import type { Card } from './types';
 
 /** 會影響計算結果的條件，以畫面上看得到的分類為單位。 */
-export type Condition = 'card' | 'hand' | 'mode' | 'element' | 'cardType' | 'rank' | 'stat' | 'weights';
+export type Condition = 'card' | 'hand' | 'mode' | 'element' | 'cardType' | 'rarity' | 'rank' | 'stat' | 'weights';
 
 export const WEIGHT_KEYS = ['wMul', 'wSmall', 'wMid', 'wBig', 'wCritS', 'wCritM', 'wMagic2', 'wMagicOther', 'wMutual'] as const;
 
@@ -37,9 +37,10 @@ export function changedConditions(used: Snapshot, now: Snapshot): Condition[] {
   // 被評估的卡不同時，兩邊扣掉的卡也不同；把這兩張都排除再比，才不會誤報手牌變更
   const strip = (s: Snapshot) => new Set([...s.hand].filter((n) => n !== used.card?.name && n !== now.card?.name));
   if (!sameSet(strip(used), strip(now))) out.push('hand');
-  for (const k of ['mode', 'element', 'cardType', 'rank', 'stat'] as const) {
-    if (used.settings[k] !== now.settings[k]) out.push(k);
-  }
-  if (WEIGHT_KEYS.some((k) => used.settings[k] !== now.settings[k])) out.push('weights');
+  const differs = (k: keyof Settings) => used.settings[k] !== now.settings[k];
+  for (const k of ['mode', 'element', 'cardType'] as const) if (differs(k)) out.push(k);
+  if (differs('excludeR') || differs('excludeSR')) out.push('rarity');
+  for (const k of ['rank', 'stat'] as const) if (differs(k)) out.push(k);
+  if (WEIGHT_KEYS.some(differs)) out.push('weights');
   return out;
 }

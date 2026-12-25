@@ -25,6 +25,12 @@ describe('changedConditions', () => {
     expect(changedConditions(snap(), snap({ cardType: 'アタック', rank: 'buddy', stat: 'HP' }))).toEqual(['cardType', 'rank', 'stat']);
   });
 
+  it('排除 R 或 SR 都算同一項條件，改回來就恢復有效', () => {
+    expect(changedConditions(snap(), snap({ excludeR: true }))).toEqual(['rarity']);
+    expect(changedConditions(snap({ excludeR: true }), snap({ excludeSR: true }))).toEqual(['rarity']);
+    expect(changedConditions(snap({ excludeSR: true }), snap({ excludeSR: true }))).toEqual([]);
+  });
+
   it('手牌頁的篩選條件不影響結果', () => {
     expect(changedConditions(snap(), snap({ onlyOwned: false, handElement: '水' }))).toEqual([]);
   });

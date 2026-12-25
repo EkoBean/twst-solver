@@ -33,6 +33,15 @@ function Segmented<T extends string>(props: { value: T; options: { value: T; lab
   );
 }
 
+function Check(props: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label class="check">
+      <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange((e.target as HTMLInputElement).checked)} />
+      <span>{props.label}</span>
+    </label>
+  );
+}
+
 function NumberField(props: { label: string; value: number; step?: number; onChange: (v: number) => void }) {
   return (
     <label class="field">
@@ -92,6 +101,16 @@ export function SolverControls({ store }: { store: Store<Settings> }) {
         </div>
         {s.element !== null && <p class="note">{t('solver.element.hint')}</p>}
         {s.cardType !== 'バランス' && <p class="note">{t('solver.cardType.hint')}</p>}
+        <div class="controls controls-next">
+          <div class="field">
+            <span class="field-label">{t('solver.rarity')}</span>
+            <div class="checks" role="group" aria-label={t('solver.rarity')}>
+              <Check label={t('solver.rarity.r')} checked={s.excludeR} onChange={(excludeR) => patchStore(store, { excludeR })} />
+              <Check label={t('solver.rarity.sr')} checked={s.excludeSR} onChange={(excludeSR) => patchStore(store, { excludeSR })} />
+            </div>
+          </div>
+        </div>
+        {(s.excludeR || s.excludeSR) && <p class="note">{t(`solver.rarity.hint.${s.mode}`)}</p>}
 
         <h4 class="ctl-title">{t('solver.sec.ability')}</h4>
         <div class="controls">

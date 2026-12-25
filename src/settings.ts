@@ -13,6 +13,9 @@ export interface Settings {
   rank: RankPriority;
   stat: StatPriority;
   cardType: CardTypePref;
+  /** 計算時不使用這個稀有度的卡；不影響手牌本身 */
+  excludeR: boolean;
+  excludeSR: boolean;
   wMul: number;
   wSmall: number;
   wMid: number;
@@ -32,6 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   rank: 'duo',
   stat: 'ATK',
   cardType: 'バランス',
+  excludeR: false,
+  excludeSR: false,
   wMul: 2,
   wSmall: 1,
   wMid: 2,
@@ -50,6 +55,11 @@ export const settingsStore = createStore<Settings>('twst-solver/settings/v1', DE
 /** 舊版有「4 張」模式，已移除；存過的設定改成 5 張。 */
 function migrate(s: Settings): Settings {
   return (s.mode as string) === '4' ? { ...s, mode: '5' } : s;
+}
+
+/** 計算時要排除的稀有度（Card.rare 的值）。 */
+export function excludedRarities(s: Settings): string[] {
+  return [...(s.excludeR ? ['R'] : []), ...(s.excludeSR ? ['SR'] : [])];
 }
 
 export function patchSettings(patch: Partial<Settings>): void {

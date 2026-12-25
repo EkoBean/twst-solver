@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { cardLabel } from '../data';
 import { useT, type MsgKey } from '../i18n';
-import { DEFAULT_SETTINGS } from '../settings';
+import { DEFAULT_SETTINGS, excludedRarities } from '../settings';
 import { WEIGHT_KEYS, type Condition, type Snapshot } from '../snapshot';
 import type { CardTypePref } from '../types';
 import { CardTile } from './CardTile';
@@ -12,6 +12,7 @@ const CONDITION_LABEL: Record<Condition, MsgKey> = {
   mode: 'solver.mode',
   element: 'solver.element',
   cardType: 'solver.cardType',
+  rarity: 'solver.rarity',
   rank: 'solver.rank',
   stat: 'solver.stat',
   weights: 'solver.weights',
@@ -53,6 +54,7 @@ export function ResultHead({ used, changed, canRun, busy, onRun, children }: Pro
     ['mode', t(`solver.mode.${s.mode}`)],
     ['element', s.element ?? t('solver.element.any')],
     ['cardType', t(TYPE_LABEL[s.cardType])],
+    ['rarity', excludedRarities(s).join('、') || t('solver.rarity.none')],
     ['rank', t(`solver.rank.${s.rank}`)],
     ['stat', s.stat === 'BAL' ? 'Balance' : s.stat],
     ['weights', weights.length > 0 ? weights.join('、') : t('result.weights.default')],
