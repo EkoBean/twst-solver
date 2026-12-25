@@ -2,6 +2,8 @@ import { createStore, type Store } from './store';
 import type { CardTypePref, Element, RankPriority, StatPriority } from './types';
 
 export type SolverMode = '5' | '4+1';
+/** support 的來源：全卡池，或使用者勾選的朋友卡池 */
+export type SupportFrom = 'all' | 'friends';
 
 export interface Settings {
   // 手牌設定頁
@@ -9,10 +11,14 @@ export interface Settings {
   handElement: Element | null;
   // 最優解頁
   mode: SolverMode;
+  supportFrom: SupportFrom;
   element: Element | null;
   rank: RankPriority;
   stat: StatPriority;
   cardType: CardTypePref;
+  /** 計算時不使用這個稀有度的卡；不影響手牌本身 */
+  excludeR: boolean;
+  excludeSR: boolean;
   wMul: number;
   wSmall: number;
   wMid: number;
@@ -28,10 +34,13 @@ export const DEFAULT_SETTINGS: Settings = {
   onlyOwned: true,
   handElement: null,
   mode: '4+1',
+  supportFrom: 'all',
   element: null,
   rank: 'duo',
   stat: 'ATK',
   cardType: 'バランス',
+  excludeR: false,
+  excludeSR: false,
   wMul: 2,
   wSmall: 1,
   wMid: 2,
@@ -50,6 +59,11 @@ export const settingsStore = createStore<Settings>('twst-solver/settings/v1', DE
 /** 舊版有「4 張」模式，已移除；存過的設定改成 5 張。 */
 function migrate(s: Settings): Settings {
   return (s.mode as string) === '4' ? { ...s, mode: '5' } : s;
+}
+
+/** 計算時要排除的稀有度（Card.rare 的值）。 */
+export function excludedRarities(s: Settings): string[] {
+  return [...(s.excludeR ? ['R'] : []), ...(s.excludeSR ? ['SR'] : [])];
 }
 
 export function patchSettings(patch: Partial<Settings>): void {
