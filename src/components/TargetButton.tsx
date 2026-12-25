@@ -28,9 +28,6 @@ export function TargetButton({ target, teamCard }: Props) {
   const status = [
     target.isDuo && t('team.target.duo'),
     t(teamCard ? 'team.target.in' : 'team.target.out'),
-    target.score > 0 && t('team.target.score', { n: target.score }),
-    // 在隊上、有技能，卻沒有分數：無効、ダメージUP 等不計分的效果
-    teamCard && target.skill && target.score === 0 && t('team.target.noScore'),
   ]
     .filter(Boolean)
     .join('・');
@@ -54,7 +51,6 @@ export function TargetButton({ target, teamCard }: Props) {
           lit={target.lit}
           card={target.lit ? teamCard : undefined}
           flag={target.isDuo ? t('tip.duoFlag') : undefined}
-          sub={target.score > 0 ? `+${target.score}` : undefined}
           nativeTitle={false}
         />
       </button>

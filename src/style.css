@@ -244,7 +244,6 @@ input[type="number"], select {
 .target-sm { --tw: 76px; }
 .target-name { font-size: 0.66rem; line-height: 1.15; text-align: center; word-break: break-all; }
 .target.off .target-name { color: var(--muted); }
-.target-sub { font-size: 0.62rem; line-height: 1.2; text-align: center; color: var(--accent-text); word-break: break-all; }
 .host-xs { width: 38px; }
 .tile-xs .el { width: 7px; height: 7px; }
 
@@ -268,7 +267,6 @@ input[type="number"], select {
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .legend-tile { width: 18px; border-width: 2px; border-radius: 5px; background: var(--accent); }
 .legend .target-flag { position: static; }
-.legend .target-sub { font-size: 0.8rem; font-weight: 700; }
 /* 可點的對象頭像：點擊、滑過、鍵盤聚焦都會顯示技能 */
 .target-host { position: relative; display: block; }
 .target-host.open { z-index: 50; }
@@ -308,7 +306,7 @@ input[type="number"], select {
   .cols { flex-wrap: wrap; justify-content: center; gap: 20px 14px; }
   .col-targets .target-sm { --tw: 46px; }
   .col-targets .host-sm { width: 38px; }
-  .target-name, .target-sub { font-size: 0.58rem; }
+  .target-name { font-size: 0.58rem; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {

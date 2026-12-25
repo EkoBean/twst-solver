@@ -8,7 +8,7 @@ export interface SlotLink {
   skill: string;
   /** 該槽成立時貢獻的分數 */
   score: number;
-  /** 對象在隊上、且該槽有技能分數 */
+  /** 發動：對象在隊上、且該槽有技能。和權重無關，權重只影響 score */
   matched: boolean;
 }
 
@@ -21,7 +21,7 @@ export interface CardLinks {
 
 /**
  * 以「一張卡」為單位，列出它的 DUO 對象與 3 個 buddy 對象，並標示在 team 裡是否成立。
- * 判定與 scoreTeam 相同：對象角色在隊上才成立；沒有技能分數的槽不算成立。
+ * 判定與 scoreTeam 相同：對象角色在隊上才成立；沒有技能的槽不算成立。
  * team 為 null 表示沒有隊伍脈絡（例如手牌總覽），此時一律視為成立，只用來顯示對象是誰。
  */
 export function cardLinks(card: Card, team: Card[] | null, weights: Weights): CardLinks {
@@ -35,7 +35,7 @@ export function cardLinks(card: Card, team: Card[] | null, weights: Weights): Ca
       chara: slot.char,
       skill: skills[i] ?? '',
       score: slot.w,
-      matched: chars ? chars.has(slot.char) && slot.w > 0 : true,
+      matched: chars ? chars.has(slot.char) && !!skills[i] : true,
     });
   });
   return {
@@ -52,8 +52,6 @@ export interface TargetInfo {
   lit: boolean;
   /** 這個對象同時是 DUO 對象 → 右上角掛 DUO 小旗幟 */
   isDuo: boolean;
-  /** 該槽 buddy 成立時的分數（不成立或只是 DUO 時為 0） */
-  score: number;
   /** 該槽的技能原文，不論是否成立（只是 DUO、沒有 buddy 槽時為空字串） */
   skill: string;
 }
@@ -71,12 +69,11 @@ export function targetsOf(links: CardLinks): TargetInfo[] {
       chara: b.chara,
       lit: b.matched || (isDuo && duo.matched),
       isDuo,
-      score: b.matched ? b.score : 0,
       skill: b.skill,
     };
   });
   if (duo && !out.some((t) => t.isDuo)) {
-    out.push({ chara: duo.chara, lit: duo.matched, isDuo: true, score: 0, skill: '' });
+    out.push({ chara: duo.chara, lit: duo.matched, isDuo: true, skill: '' });
   }
   return out;
 }
@@ -84,6 +81,14 @@ export function targetsOf(links: CardLinks): TargetInfo[] {
 /** 整支隊伍，每張卡一筆（順序與 team 相同）。 */
 export function explainTeam(team: Card[], weights: Weights): CardLinks[] {
   return team.map((c) => cardLinks(c, team, weights));
+}
+
+/** 畫面上顯示的發動數：幾張卡的 DUO 發動、幾項 buddy 發動。不含任何加權。 */
+export function countsOf(links: CardLinks[]): { duo: number; buddy: number } {
+  return {
+    duo: links.filter((l) => l.duo?.matched).length,
+    buddy: links.reduce((n, l) => n + l.buddy.filter((b) => b.matched).length, 0),
+  };
 }
 
 /** 成立的 DUO 數與 buddy 分數總和；必須等於求解器算出的隊伍分數。 */
