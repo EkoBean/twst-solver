@@ -85,7 +85,6 @@ button { cursor: pointer; }
 }
 .tab:hover { color: var(--fg); }
 .tab.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); box-shadow: var(--shadow); }
-.tab.on 
 /* ---- 卡片面板 ---- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
 .card h2 { margin-bottom: 10px; }
@@ -355,7 +354,7 @@ input[type="number"], select {
 :is(.pick-stack, .slot-chara) .collapse-head { min-height: 68px; } /* 有沒有選到角色都一樣高，選下去時下方的頭像才不會移動 */
 .collapse-head:has(.pick-sum) { padding-block: 5px; }
 .elem-row { display: flex; gap: 8px; }
-.elem-row select { flex: 0 0 90px; }
+.elem-row select { flex: 0 1 90px; min-width: 0; }
 .none-chip { margin-bottom: 6px; }
 .slot-chara { min-width: 0; }
 .ctl-title { margin: 14px 0 4px; font-size: 0.85rem; color: var(--accent-text); }
