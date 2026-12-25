@@ -1,3 +1,4 @@
+import { handStore, ownedNames } from './handFile';
 import { createStore, type Store } from './store';
 import type { CardTypePref, Element, RankPriority, StatPriority } from './types';
 
@@ -25,7 +26,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  onlyOwned: true,
+  onlyOwned: false,
   handElement: null,
   mode: '4+1',
   element: null,
@@ -43,9 +44,24 @@ export const DEFAULT_SETTINGS: Settings = {
   wMagicOther: 1,
 };
 
-export const settingsStore = createStore<Settings>('twst-solver/settings/v1', DEFAULT_SETTINGS, (v) =>
+const SETTINGS_KEY = 'twst-solver/settings/v1';
+
+export const settingsStore = createStore<Settings>(SETTINGS_KEY, DEFAULT_SETTINGS, (v) =>
   v && typeof v === 'object' ? migrate({ ...DEFAULT_SETTINGS, ...(v as Partial<Settings>) }) : null,
 );
+
+// 「只看持有」以前預設開啟，新使用者會看到空清單，所以改成預設關閉。
+// 沒存過設定、但已經有手牌的人是舊版的匯入使用者，維持開啟。
+// 結果立刻存起來：新使用者點選卡片後也會有手牌，下次造訪不能被誤認成舊使用者。
+if (!hasSavedSettings()) patchSettings({ onlyOwned: ownedNames(handStore.get()).size > 0 });
+
+function hasSavedSettings(): boolean {
+  try {
+    return localStorage.getItem(SETTINGS_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
 
 /** 舊版有「4 張」模式，已移除；存過的設定改成 5 張。 */
 function migrate(s: Settings): Settings {

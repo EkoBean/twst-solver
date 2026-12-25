@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ELEMENTS, type Catalog } from '../data';
 import { clearHand, downloadJson, exportHand, handStore, importHand, ownedNames, toggleOwned } from '../handFile';
 import { useT } from '../i18n';
+import { matchesQuery } from '../search';
 import { patchSettings, settingsStore } from '../settings';
 import { useStore } from '../store';
 import { hasElement } from '../solver';
@@ -20,7 +21,9 @@ export function HandTab({ catalog }: { catalog: Catalog }) {
   const s = useStore(settingsStore);
   const [msg, setMsg] = useState<Msg[]>([]);
   const [dragging, setDragging] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  // 搜尋字不存檔：下次造訪時不該停在篩選過的清單
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const owned = useMemo(() => ownedNames(doc), [doc]);
   const ownedKnown = useMemo(() => catalog.cards.filter((c) => owned.has(c.name)).length, [catalog, owned]);
@@ -30,9 +33,10 @@ export function HandTab({ catalog }: { catalog: Catalog }) {
       catalog.cards.filter(
         (c) =>
           (!s.onlyOwned || owned.has(c.name)) &&
-          (s.handElement === null || hasElement(c, s.handElement)),
+          (s.handElement === null || hasElement(c, s.handElement)) &&
+          matchesQuery(c, query),
       ),
-    [catalog, owned, s.onlyOwned, s.handElement],
+    [catalog, owned, s.onlyOwned, s.handElement, query],
   );
 
   async function readFile(file: File | undefined | null) {
@@ -56,7 +60,25 @@ export function HandTab({ catalog }: { catalog: Catalog }) {
     }
   }
 
+  // Preact 會把 onCompositionEnd 註冊成大小寫不符的 "CompositionEnd"，事件永遠不會觸發，所以自己掛
+  useEffect(() => {
+    const input = searchRef.current;
+    if (!input) return;
+    const commit = () => setQuery(input.value);
+    input.addEventListener('compositionend', commit);
+    return () => input.removeEventListener('compositionend', commit);
+  }, []);
+
+  function clearSearch() {
+    if (searchRef.current) {
+      searchRef.current.value = '';
+      searchRef.current.focus();
+    }
+    setQuery('');
+  }
+
   const hasHand = owned.size > 0;
+  const searching = query.trim() !== '';
 
   return (
     <div class="stack">
@@ -70,6 +92,7 @@ export function HandTab({ catalog }: { catalog: Catalog }) {
         <a class="btn btn-ghost" href={HAND_SITE} target="_blank" rel="noopener noreferrer">
           {t('hand.guide.link')}
         </a>
+        <p class="note">{t('hand.guide.alt')}</p>
         <p class="note">{t('hand.guide.note')}</p>
       </section>
 
@@ -90,10 +113,9 @@ export function HandTab({ catalog }: { catalog: Catalog }) {
           <span class="drop-icon" aria-hidden="true">⇪</span>
           <span>{t('hand.import.drop')}</span>
           <input
-            ref={fileRef}
             type="file"
             accept="application/json,.json"
-            hidden
+            class="visually-hidden"
             onChange={(e) => {
               void readFile((e.target as HTMLInputElement).files?.[0]);
               (e.target as HTMLInputElement).value = '';
@@ -130,6 +152,28 @@ export function HandTab({ catalog }: { catalog: Catalog }) {
         </div>
 
         <div class="filters">
+          <div class="search" role="search">
+            {/* 不受控輸入框：輸入法組字期間重繪會打斷組字，所以只在組字結束後才更新查詢 */}
+            <input
+              ref={searchRef}
+              type="text"
+              class="search-input"
+              aria-label={t('hand.search')}
+              placeholder={`${t('hand.search')}（${t('hand.search.hint')}）`}
+              autocomplete="off"
+              onInput={(e) => {
+                if (!(e as InputEvent).isComposing) setQuery((e.target as HTMLInputElement).value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && !e.isComposing) clearSearch();
+              }}
+            />
+            {searching && (
+              <button type="button" class="search-clear" aria-label={t('hand.search.clear')} onClick={clearSearch}>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+          </div>
           <div class="chips" role="group" aria-label={t('hand.filter.element')}>
             <button class={`chip${s.handElement === null ? ' on' : ''}`} onClick={() => patchSettings({ handElement: null })}>
               {t('hand.filter.all')}
@@ -146,10 +190,19 @@ export function HandTab({ catalog }: { catalog: Catalog }) {
           </div>
         </div>
 
+        <p class="note" role="status">{searching ? t('hand.search.count', { count: visible.length }) : ''}</p>
         <p class="note">{s.onlyOwned ? t('hand.hint.readonly') : t('hand.hint.edit')}</p>
 
         {visible.length === 0 ? (
-          <p class="empty">{t('hand.empty')}</p>
+          <div class="empty-state">
+            <p>{t(s.onlyOwned && !hasHand ? 'hand.empty' : 'hand.noMatch')}</p>
+            {s.onlyOwned && (
+              <button class="btn" onClick={() => patchSettings({ onlyOwned: false })}>{t('hand.showAll')}</button>
+            )}
+            {searching && (
+              <button class="btn" onClick={clearSearch}>{t('hand.search.clear')}</button>
+            )}
+          </div>
         ) : (
           <CardOverview
             cards={visible}
