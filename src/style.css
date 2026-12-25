@@ -363,3 +363,9 @@ input[type="number"], select {
 .stale-text { display: grid; font-size: 0.9rem; }
 /* 過期的隊伍用虛線框，往下捲看不到上方提示時仍能分辨；不降低透明度，內容才保持可讀 */
 .is-stale .card { border: 1px dashed var(--warn); }
+
+/* ---- 朋友卡池 ---- */
+.support-from { display: grid; gap: 8px; margin-top: 12px; }
+.friend-pool { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.friend-pool .msg { margin-top: 0; }
+.friend-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

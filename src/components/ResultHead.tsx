@@ -10,6 +10,7 @@ const CONDITION_LABEL: Record<Condition, MsgKey> = {
   card: 'new.pick.card',
   hand: 'result.hand',
   mode: 'solver.mode',
+  support: 'support.from',
   element: 'solver.element',
   cardType: 'solver.cardType',
   rarity: 'solver.rarity',
@@ -50,8 +51,12 @@ export function ResultHead({ used, changed, canRun, busy, onRun, children }: Pro
   const { t } = useT();
   const s = used.settings;
   const weights = WEIGHT_KEYS.filter((k) => s[k] !== DEFAULT_SETTINGS[k]).map((k) => `${t(WEIGHT_LABEL[k])} ${s[k]}`);
+  const support = used.friends
+    ? `${t('support.from.friends')} ${t('friend.count', { count: used.friends.size })}`
+    : t('support.from.all');
   const rows: [Condition, string][] = [
     ['mode', t(`solver.mode.${s.mode}`)],
+    ...(s.mode === '4+1' ? [['support', support] as [Condition, string]] : []),
     ['element', s.element ?? t('solver.element.any')],
     ['cardType', t(TYPE_LABEL[s.cardType])],
     ['rarity', excludedRarities(s).join('、') || t('solver.rarity.none')],

@@ -2,6 +2,8 @@ import { createStore, type Store } from './store';
 import type { CardTypePref, Element, RankPriority, StatPriority } from './types';
 
 export type SolverMode = '5' | '4+1';
+/** support 的來源：全卡池，或使用者勾選的朋友卡池 */
+export type SupportFrom = 'all' | 'friends';
 
 export interface Settings {
   // 手牌設定頁
@@ -9,6 +11,7 @@ export interface Settings {
   handElement: Element | null;
   // 最優解頁
   mode: SolverMode;
+  supportFrom: SupportFrom;
   element: Element | null;
   rank: RankPriority;
   stat: StatPriority;
@@ -31,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   onlyOwned: true,
   handElement: null,
   mode: '4+1',
+  supportFrom: 'all',
   element: null,
   rank: 'duo',
   stat: 'ATK',
