@@ -1,8 +1,9 @@
-import { ELEMENTS } from '../data';
+import { ELEMENTS, type Catalog } from '../data';
 import { useT } from '../i18n';
-import { patchStore, type Settings, type SolverMode } from '../settings';
+import { patchStore, type Settings, type SolverMode, type SupportFrom } from '../settings';
 import { useStore, type Store } from '../store';
 import { DEFAULT_WEIGHTS, type CardTypePref, type Element, type RankPriority, type StatPriority, type Weights } from '../types';
+import { FriendPool } from './FriendPool';
 
 export function weightsOf(s: Settings): Weights {
   return {
@@ -33,6 +34,15 @@ function Segmented<T extends string>(props: { value: T; options: { value: T; lab
   );
 }
 
+function Check(props: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label class="check">
+      <input type="checkbox" checked={props.checked} onChange={(e) => props.onChange((e.target as HTMLInputElement).checked)} />
+      <span>{props.label}</span>
+    </label>
+  );
+}
+
 function NumberField(props: { label: string; value: number; step?: number; onChange: (v: number) => void }) {
   return (
     <label class="field">
@@ -53,7 +63,7 @@ function NumberField(props: { label: string; value: number; step?: number; onCha
 
 
 /** 求解參數面板（模式、卡片設定、能力設定、權重）。「最優解」與「新卡效益」各傳自己的 store，設定互不影響。 */
-export function SolverControls({ store }: { store: Store<Settings> }) {
+export function SolverControls({ store, catalog }: { store: Store<Settings>; catalog: Catalog }) {
   const { t } = useT();
   const s = useStore(store);
   const modes: { value: SolverMode; label: string }[] = [
@@ -72,6 +82,17 @@ export function SolverControls({ store }: { store: Store<Settings> }) {
           <Segmented<SolverMode> label={t('solver.mode')} value={s.mode} options={modes} onChange={(mode) => patchStore(store, { mode })} />
         </div>
         <p class="note">{t(`solver.mode.hint.${s.mode}` as 'solver.mode.hint.5')}</p>
+        {s.mode === '4+1' && (
+          <div class="support-from">
+            <Segmented<SupportFrom>
+              label={t('support.from')}
+              value={s.supportFrom}
+              options={[{ value: 'all', label: t('support.from.all') }, { value: 'friends', label: t('support.from.friends') }]}
+              onChange={(supportFrom) => patchStore(store, { supportFrom })}
+            />
+            {s.supportFrom === 'friends' ? <FriendPool catalog={catalog} /> : <p class="note">{t('support.from.all.hint')}</p>}
+          </div>
+        )}
 
         <h4 class="ctl-title">{t('solver.sec.card')}</h4>
         <div class="controls">
@@ -92,6 +113,16 @@ export function SolverControls({ store }: { store: Store<Settings> }) {
         </div>
         {s.element !== null && <p class="note">{t('solver.element.hint')}</p>}
         {s.cardType !== 'バランス' && <p class="note">{t('solver.cardType.hint')}</p>}
+        <div class="controls controls-next">
+          <div class="field">
+            <span class="field-label">{t('solver.rarity')}</span>
+            <div class="checks" role="group" aria-label={t('solver.rarity')}>
+              <Check label={t('solver.rarity.r')} checked={s.excludeR} onChange={(excludeR) => patchStore(store, { excludeR })} />
+              <Check label={t('solver.rarity.sr')} checked={s.excludeSR} onChange={(excludeSR) => patchStore(store, { excludeSR })} />
+            </div>
+          </div>
+        </div>
+        {(s.excludeR || s.excludeSR) && <p class="note">{t(`solver.rarity.hint.${s.mode}`)}</p>}
 
         <h4 class="ctl-title">{t('solver.sec.ability')}</h4>
         <div class="controls">

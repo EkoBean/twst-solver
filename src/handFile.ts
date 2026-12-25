@@ -64,7 +64,7 @@ export interface ImportResult {
 }
 
 /** 解析 hand-collection 匯出檔。多組時取 activeSetId 那組。格式錯誤會丟例外。 */
-export function importHand(json: unknown, knownCards: Set<string>): ImportResult {
+export function parseHand(json: unknown): { doc: HandDoc; multiSet: boolean } {
   const obj = json as Record<string, unknown> | null;
   if (!obj || typeof obj !== 'object') throw new Error('not an object');
 
@@ -94,8 +94,13 @@ export function importHand(json: unknown, knownCards: Set<string>): ImportResult
   }
   if (Object.keys(entries).length === 0) throw new Error('no card entries');
 
-  handStore.set({ id, name, entries });
-  const owned = ownedNames(handStore.get());
+  return { doc: { id, name, entries }, multiSet };
+}
+
+export function importHand(json: unknown, knownCards: Set<string>): ImportResult {
+  const { doc, multiSet } = parseHand(json);
+  handStore.set(doc);
+  const owned = ownedNames(doc);
   return { ownedCount: owned.size, multiSet, unknown: [...owned].filter((n) => !knownCards.has(n)) };
 }
 
