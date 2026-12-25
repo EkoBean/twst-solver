@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
+import { bindDuo } from '../duo';
 import { countsOf, explainTeam, targetsOf, type CardLinks } from '../explain';
 import { useT } from '../i18n';
-import { mutualPairs } from '../solver';
 import type { Card, Element, TeamResult, Weights } from '../types';
 import { CardTile } from './CardTile';
 import { TargetButton } from './TargetButton';
@@ -30,7 +30,7 @@ export function TeamCard({ index, label, markName, team, isSupport, weights }: P
   const [open, setOpen] = useState(false);
   const links = explainTeam(team.cards, weights);
   const counts = countsOf(links);
-  const mutual = mutualPairs(team.cards);
+  const mutual = bindDuo(team.cards, weights.mutualDuo).pairs;
   const el = weights.element;
 
   return (
@@ -57,7 +57,7 @@ export function TeamCard({ index, label, markName, team, isSupport, weights }: P
           const marked = markName !== undefined && c.name === markName;
           return (
             <div key={i} class={`slot${support ? ' slot-support' : ''}`}>
-              <CardTile card={c} size="lg" highlight={support || marked} team={team.cards} weights={weights} />
+              <CardTile card={c} size="lg" highlight={support || marked} team={team.cards} teamIndex={i} weights={weights} />
               {support && <span class="slot-badge">{t('solver.support')}</span>}
               {marked && !support && <span class="slot-badge">{t('new.badge')}</span>}
             </div>

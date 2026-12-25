@@ -28,6 +28,7 @@ export function TargetButton({ target, teamCard }: Props) {
   const status = [
     target.isDuo && t('team.target.duo'),
     t(teamCard ? 'team.target.in' : 'team.target.out'),
+    target.isDuo && teamCard && !target.duoLit && t('team.target.duoFull'),
   ]
     .filter(Boolean)
     .join('・');
@@ -51,6 +52,7 @@ export function TargetButton({ target, teamCard }: Props) {
           lit={target.lit}
           card={target.lit ? teamCard : undefined}
           flag={target.isDuo ? t('tip.duoFlag') : undefined}
+          flagLit={target.duoLit}
           nativeTitle={false}
         />
       </button>
