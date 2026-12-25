@@ -199,9 +199,10 @@ input[type="number"], select {
 .run-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
 
 /* ---- 結果 ---- */
-.team-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.team-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.team-head .detail-toggle { margin-left: auto; } /* 標籤太多而換行時，按鈕仍靠右 */
 .rank { font-weight: 800; font-size: 1.1rem; color: var(--accent-text); margin-right: 4px; }
-.pill { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 11px; border-radius: 999px; font-size: 0.82rem; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
+.pill { white-space: nowrap; display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 11px; border-radius: 999px; font-size: 0.82rem; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
 .pill b { color: var(--fg); font-size: 1rem; }
 .pill-duo { border-color: var(--gold); }
 .pill-buddy { border-color: var(--accent); }
@@ -248,7 +249,7 @@ input[type="number"], select {
 .tile-xs .el { width: 7px; height: 7px; }
 
 /* ---- 隊伍詳細（一張卡一欄：卡片在上、buddy 對象橫排在下） ---- */
-.btn-small { padding: 3px 12px; font-size: 0.85rem; }
+.btn-small { white-space: nowrap; padding: 3px 12px; font-size: 0.85rem; }
 .detail-toggle::after {
   content: ''; width: 6px; height: 6px; margin-left: 2px;
   border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); transition: transform 0.15s;
