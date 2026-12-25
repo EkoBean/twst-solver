@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardLinks, explainTeam, targetsOf, totalsOf } from './explain';
+import { cardLinks, countsOf, explainTeam, targetsOf, totalsOf } from './explain';
 import { prepareCard, scoreTeam, solveOwned } from './solver';
 import { DEFAULT_WEIGHTS, type Card } from './types';
 
@@ -55,12 +55,11 @@ describe('targetsOf：顯示用的對象清單', () => {
   it('DUO 對象就是某個 buddy 時，旗幟標在它身上，不多出頭像', () => {
     const t = targetsOf(cardLinks(a, [a, b], DEFAULT_WEIGHTS));
     expect(t.map((x) => [x.chara, x.isDuo, x.lit])).toEqual([['B', true, true], ['C', false, false], ['Z', false, false]]);
-    expect(t.find((x) => x.chara === 'B')?.score).toBe(4); // ATK 中 2 × 倍率 2
   });
 
-  it('不成立的槽也帶出技能原文，但分數為 0', () => {
+  it('不成立的槽也帶出技能原文', () => {
     const t = targetsOf(cardLinks(a, [a, b], DEFAULT_WEIGHTS));
-    expect(t.map((x) => [x.skill, x.score])).toEqual([['ATKUP(中)', 4], ['HPUP(小)', 0], ['ATKUP(小)', 0]]);
+    expect(t.map((x) => x.skill)).toEqual(['ATKUP(中)', 'HPUP(小)', 'ATKUP(小)']);
   });
 
   it('DUO 對象不在 buddy 裡（資料有 3 張這種卡），多放一個只有旗幟的頭像', () => {
@@ -70,10 +69,25 @@ describe('targetsOf：顯示用的對象清單', () => {
     expect(t[1]?.lit).toBe(false); // G 不在隊上
   });
 
-  it('DUO 成立但該 buddy 槽沒技能：頭像仍亮起（因為 DUO 成立），但不給 buddy 分數', () => {
+  it('DUO 成立但該 buddy 槽沒技能：頭像仍亮起（因為 DUO 成立）', () => {
     const y = mk('y', 'Y', 'B', [['B', '']]);
     const t = targetsOf(cardLinks(y, [y, b], DEFAULT_WEIGHTS));
-    expect(t[0]).toMatchObject({ chara: 'B', lit: true, isDuo: true, score: 0 });
+    expect(t[0]).toMatchObject({ chara: 'B', lit: true, isDuo: true });
+  });
+});
+
+describe('countsOf：畫面上的發動數', () => {
+  const a = mk('a', 'A', 'B', [['B', 'ATKUP(大)'], ['C', 'HPUP(小)'], ['Z', 'ATKUP(小)']]);
+  const b = mk('b', 'B', 'A', [['A', 'HPUP(小)'], ['C', '']]);
+  const c = mk('c', 'C', 'Z', [['A', 'HPUP(中)']]);
+
+  it('數發動的張數與項數：相互 DUO 不多算，沒有技能的槽不算', () => {
+    expect(countsOf(explainTeam([a, b, c], DEFAULT_WEIGHTS))).toEqual({ duo: 2, buddy: 4 });
+  });
+
+  it('不受權重影響：技能權重設為 0 仍算發動', () => {
+    const zero = { ...DEFAULT_WEIGHTS, sizes: { 極小: 0, 小: 0, 中: 0, 大: 0 } };
+    expect(countsOf(explainTeam([a, b, c], zero))).toEqual({ duo: 2, buddy: 4 });
   });
 });
 

@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
-import { explainTeam, targetsOf, type CardLinks } from '../explain';
+import { countsOf, explainTeam, targetsOf, type CardLinks } from '../explain';
 import { useT } from '../i18n';
 import { mutualPairs } from '../solver';
-import type { TeamResult, Weights } from '../types';
+import type { Card, Element, TeamResult, Weights } from '../types';
 import { CardTile } from './CardTile';
 import { TargetButton } from './TargetButton';
 import { TeamLegend } from './TeamLegend';
@@ -15,8 +15,13 @@ interface Props {
   markName?: string;
   team: TeamResult;
   isSupport: boolean;
-  /** 計算當下使用的權重，說明的分數才會和上面的數字一致 */
+  /** 計算當下使用的權重（決定要不要列出屬性與類型的數量） */
   weights: Weights;
+}
+
+/** 隊上有幾個魔法是這個屬性 */
+function countMagic(cards: Card[], el: Element): number {
+  return cards.flatMap((c) => [c.magic1atr, c.magic2atr, c.magic3atr]).filter((m) => m === el).length;
 }
 
 /** 一支推薦隊伍：頭像一排，右上有「詳細」按鈕，展開後看每張卡的 buddy／DUO 對象。 */
@@ -24,16 +29,18 @@ export function TeamCard({ index, label, markName, team, isSupport, weights }: P
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const links = explainTeam(team.cards, weights);
-  const mutual = weights.mutualDuo > 0 ? mutualPairs(team.cards) : [];
+  const counts = countsOf(links);
+  const mutual = mutualPairs(team.cards);
+  const el = weights.element;
 
   return (
     <article class="team card">
       <header class="team-head">
         <span class="rank">{label ?? `#${index}`}</span>
-        <span class="pill pill-duo">{t('solver.score.duo')} <b>{team.score.duo}</b></span>
-        <span class="pill pill-buddy">{t('solver.score.buddy')} <b>{team.score.buddy}</b></span>
-        {weights.element !== null && (
-          <span class="pill pill-type">{t('solver.element.count')} <b>{team.score.elem}</b></span>
+        <span class="pill pill-duo">{t('solver.score.duo')} <b>{counts.duo}</b></span>
+        <span class="pill pill-buddy">{t('solver.score.buddy')} <b>{counts.buddy}</b></span>
+        {el !== null && (
+          <span class="pill pill-type">{t('solver.element.count', { el })} <b>{countMagic(team.cards, el)}</b></span>
         )}
         {weights.cardType !== 'バランス' && (
           <span class="pill pill-type">{t('solver.cardType.count')} <b>{team.score.typed}</b></span>
@@ -60,7 +67,7 @@ export function TeamCard({ index, label, markName, team, isSupport, weights }: P
 
       {mutual.length > 0 && (
         <p class="mutual-note">
-          {t('team.mutual', { pairs: mutual.map(([a, b]) => `${a} × ${b}`).join(t('team.mutual.sep')), n: weights.mutualDuo })}
+          {t('team.mutual', { pairs: mutual.map(([a, b]) => `${a} × ${b}`).join(t('team.mutual.sep')) })}
         </p>
       )}
 
