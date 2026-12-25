@@ -18,6 +18,10 @@ export function App() {
   const [tab, setTab] = useState<Tab>(readHash());
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [failed, setFailed] = useState(false);
+  // 兩個計算分頁第一次打開才建立，之後切走只隱藏不卸載：
+  // 元件一卸載，useState 裡的結果與表單輸入就會消失
+  const [visited, setVisited] = useState<ReadonlySet<Tab>>(new Set([tab]));
+  if (!visited.has(tab)) setVisited(new Set([...visited, tab]));
 
   useEffect(() => {
     const on = () => setTab(readHash());
@@ -66,8 +70,12 @@ export function App() {
         {failed && <p class="msg msg-err">{t('load.fail')}</p>}
         {!catalog && !failed && <p class="note">…</p>}
         {catalog && tab === 'hand' && <HandTab catalog={catalog} />}
-        {catalog && tab === 'solver' && <SolverTab catalog={catalog} goHand={() => go('hand')} />}
-        {catalog && tab === 'newcard' && <NewCardTab catalog={catalog} goHand={() => go('hand')} />}
+        {catalog && visited.has('solver') && (
+          <div hidden={tab !== 'solver'}><SolverTab catalog={catalog} goHand={() => go('hand')} /></div>
+        )}
+        {catalog && visited.has('newcard') && (
+          <div hidden={tab !== 'newcard'}><NewCardTab catalog={catalog} goHand={() => go('hand')} /></div>
+        )}
       </main>
 
       <footer class="foot">
